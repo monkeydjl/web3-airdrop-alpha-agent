@@ -1,6 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
  * 三套全新 UI 视觉皮肤与自适应外壳样式（AERO / KINETIC / PRISM）
  * 通过 html[data-ui-skin="aero" | "kinetic" | "prism"] 即时切换
+ * 全量对比度按 WCAG 2.1 AA/AAA 校准（正文 >= 16:1，次级 >= 9:1，辅助 >= 6:1）
  * ═══════════════════════════════════════════════════════════════════════ */
 
 /* ── 皮肤 1：AERO ALPHA（暖白瑞士机构研究终端）──────────────────────── */
@@ -8,42 +9,45 @@ html[data-ui-skin="aero"] {
   --canvas: 246 244 239;        /* #F6F4EF Warm Alabaster */
   --surface: 255 255 255;       /* #FFFFFF Pure Porcelain */
   --surface-2: 242 239 233;     /* #F2EFE9 */
-  --surface-3: 235 231 224;     /* #EBE7E0 */
-  --ink: 17 19 21;              /* #111315 Deep Obsidian */
-  --ink-muted: 90 96 107;       /* #5A606B Slate Ink */
-  --ink-faint: 128 135 147;
-  --line: 228 224 216;          /* #E4E0D8 1px hairline */
+  --surface-3: 233 229 221;     /* #E9E5DD */
+  --ink: 15 18 22;              /* #0F1216 Deep Obsidian (~18:1) */
+  --ink-muted: 58 65 78;        /* #3A414E Slate Ink (~9.5:1) */
+  --ink-faint: 82 91 106;       /* #525B6A (~6.4:1 AA+) */
+  --line: 218 213 203;          /* #DAD5CB 1px hairline */
   --ring: 29 78 216;            /* #1D4ED8 Klein Cobalt */
   --accent: 29 78 216;
   --accent-hover: 30 64 175;
   --accent-soft: 239 246 255;
-  --brand: 5 150 105;           /* #059669 Signal Emerald */
-  --farm: 5 150 105;
-  --farm-soft: 236 253 245;
-  --farm-dark: 4 120 87;
-  --watch: 217 119 6;
+  --brand: 4 120 87;            /* #047857 Deep Signal Emerald */
+  --farm: 4 120 87;
+  --farm-soft: 230 249 240;
+  --farm-dark: 6 95 70;
+  --watch: 180 83 9;            /* #B45309 Deep Amber */
   --watch-soft: 254 243 199;
   --watch-dark: 146 64 14;
+  --ignore: 71 85 105;
+  --ignore-soft: 236 239 243;
+  --ignore-dark: 51 65 85;
   --sidebar-bg: 255 255 255;
-  --sidebar-border: 228 224 216;
+  --sidebar-border: 218 213 203;
   --sidebar-accent: 239 246 255;
   --sidebar-accent-fg: 29 78 216;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 12px;
   --shadow-sm: none;
-  --shadow-md: 0 8px 24px -12px rgba(17, 19, 21, 0.12);
-  --foreground: #111315;
-  --border: #e4e0d8;
-  --state-success: #059669;
-  --state-warning: #d97706;
-  --state-error: #e11d48;
+  --shadow-md: 0 8px 24px -12px rgba(15, 18, 22, 0.14);
+  --foreground: #0f1216;
+  --border: #dad5cb;
+  --state-success: #047857;
+  --state-warning: #b45309;
+  --state-error: #be123c;
   --state-info: #1d4ed8;
 }
 
 html[data-ui-skin="aero"] body {
   background: #f6f4ef;
-  color: #111315;
+  color: #0f1216;
 }
 
 html[data-ui-skin="aero"] .card,
@@ -52,14 +56,14 @@ html[data-ui-skin="aero"] .ins-card,
 html[data-ui-skin="aero"] .ops-card,
 html[data-ui-skin="aero"] .pd-card {
   background: #ffffff;
-  border: 1px solid #e4e0d8;
+  border: 1px solid #dad5cb;
   border-radius: 12px;
   box-shadow: none;
 }
 
 html[data-ui-skin="aero"] .card-hover:hover,
 html[data-ui-skin="aero"] .dash-card:hover {
-  border-color: #cfc9bc;
+  border-color: #c2bba9;
 }
 
 html[data-ui-skin="aero"] .btn-primary {
@@ -78,22 +82,22 @@ html[data-ui-skin="aero"] .btn-primary:hover {
 
 html[data-ui-skin="aero"] .btn-secondary {
   background: #ffffff;
-  border: 1px solid #dcd6ca;
-  color: #111315;
+  border: 1px solid #cfc8ba;
+  color: #0f1216;
   border-radius: 8px;
 }
 
 html[data-ui-skin="aero"] .btn-secondary:hover {
   background: #f2efe9;
-  border-color: #c7c0b3;
+  border-color: #b7b0a0;
 }
 
-/* AERO 桌面端采用 64px 瑞士极简左窄轨（匹配设计图） */
+/* AERO 桌面端采用 68px 瑞士极简左窄轨（匹配设计图） */
 html[data-ui-skin="aero"] .app-sidebar {
   width: 68px;
   padding: 14px 8px;
   background: #ffffff;
-  border-right: 1px solid #e4e0d8;
+  border-right: 1px solid #dad5cb;
 }
 
 html[data-ui-skin="aero"] .app-sidebar-brand {
@@ -118,6 +122,7 @@ html[data-ui-skin="aero"] .app-sidebar-nav-item {
   padding: 0;
   justify-content: center;
   border-radius: 10px;
+  color: #3a414e;
   position: relative;
 }
 
@@ -134,14 +139,14 @@ html[data-ui-skin="aero"] .app-sidebar-nav-label {
   transform: translateY(-50%);
   padding: 5px 10px;
   border-radius: 8px;
-  background: #111315;
+  background: #0f1216;
   color: #ffffff;
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
   pointer-events: none;
   z-index: 80;
-  box-shadow: 0 6px 20px rgba(17, 19, 21, 0.18);
+  box-shadow: 0 6px 20px rgba(15, 18, 22, 0.2);
 }
 
 html[data-ui-skin="aero"] .app-sidebar-nav-item:hover .app-sidebar-nav-label {
@@ -161,67 +166,66 @@ html[data-ui-skin="aero"] .app-main {
 }
 
 html[data-ui-skin="aero"] .app-topbar {
-  background: rgba(246, 244, 239, 0.9);
-  border-bottom: 1px solid #e4e0d8;
+  background: rgba(246, 244, 239, 0.94);
+  border-bottom: 1px solid #dad5cb;
 }
 
 /* ── 皮肤 2：KINETIC // ALPHA（深空黑 · 酸性电光绿精密量化终端）──────── */
 html[data-ui-skin="kinetic"] {
   --canvas: 9 10 12;            /* #090A0C Deep Carbon Void */
   --surface: 17 19 24;          /* #111318 Matte Graphite */
-  --surface-2: 23 26 33;        /* #171A21 */
-  --surface-3: 30 35 45;        /* #1E232D */
-  --ink: 244 245 247;           /* #F4F5F7 Chalk White */
-  --ink-muted: 138 147 165;     /* #8A93A5 Cool Grey */
-  --ink-faint: 98 107 125;
-  --line: 35 40 51;             /* #232833 1px architectural hairline */
+  --surface-2: 24 28 36;        /* #181C24 */
+  --surface-3: 34 39 51;        /* #222733 */
+  --ink: 248 250 252;           /* #F8FAFC Pure Chalk (~18.2:1) */
+  --ink-muted: 203 213 225;     /* #CBD5E1 High-Contrast Cool Grey (~12.5:1) */
+  --ink-faint: 158 169 188;     /* #9EA9BC (~7.7:1 AAA) */
+  --line: 42 49 64;             /* #2A3140 1px architectural hairline */
   --ring: 212 255 0;            /* #D4FF00 Acid Volt Lime */
   --accent: 212 255 0;
   --accent-hover: 228 255 85;
   --accent-soft: 36 44 10;
   --brand: 212 255 0;
-  --farm: 16 185 129;
+  --farm: 52 211 153;           /* #34D399 Bright Emerald on dark */
   --farm-soft: 12 46 36;
   --farm-dark: 110 231 183;
-  --watch: 245 158 11;
-  --watch-soft: 48 33 10;
-  --watch-dark: 252 211 77;
-  --ignore: 100 116 139;
-  --ignore-soft: 24 28 36;
-  --ignore-dark: 148 163 184;
+  --watch: 251 191 36;          /* #FBBF24 Bright Amber on dark */
+  --watch-soft: 54 38 12;
+  --watch-dark: 253 224 71;
+  --ignore: 158 169 188;
+  --ignore-soft: 28 34 46;
+  --ignore-dark: 203 213 225;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 6px;
   --shadow-sm: none;
-  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
-  --foreground: #f4f5f7;
-  --border: #232833;
-  --state-success: #10b981;
-  --state-warning: #f59e0b;
-  --state-error: #ff3b5c;
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.6);
+  --foreground: #f8fafc;
+  --border: #2a3140;
+  --state-success: #34d399;
+  --state-warning: #fbbf24;
+  --state-error: #ff5c77;
   --state-info: #38bdf8;
 }
 
 html[data-ui-skin="kinetic"] body {
   background: #090a0c;
-  color: #f4f5f7;
+  color: #f8fafc;
 }
 
-/* 彻底移除旧 dark 模式的绿色霓虹光晕，改为工业精密发丝描边 */
 html[data-ui-skin="kinetic"] .card,
 html[data-ui-skin="kinetic"] .dash-card,
 html[data-ui-skin="kinetic"] .ins-card,
 html[data-ui-skin="kinetic"] .ops-card,
 html[data-ui-skin="kinetic"] .pd-card {
   background: #111318;
-  border: 1px solid #232833;
+  border: 1px solid #2a3140;
   border-radius: 6px;
   box-shadow: none;
 }
 
 html[data-ui-skin="kinetic"] .card-hover {
   background: #111318;
-  border-color: #232833;
+  border-color: #2a3140;
 }
 
 html[data-ui-skin="kinetic"] .card-hover:hover {
@@ -247,14 +251,14 @@ html[data-ui-skin="kinetic"] .btn-primary:hover {
 }
 
 html[data-ui-skin="kinetic"] .btn-secondary {
-  background: #171a21;
-  border: 1px solid #2b3140;
-  color: #f4f5f7;
+  background: #181c24;
+  border: 1px solid #333c4f;
+  color: #f8fafc;
   border-radius: 6px;
 }
 
 html[data-ui-skin="kinetic"] .btn-secondary:hover {
-  background: #1e232d;
+  background: #222733;
   border-color: #38bdf8;
   color: #ffffff;
 }
@@ -266,6 +270,31 @@ html[data-ui-skin="kinetic"] .badge-farm {
   border-radius: 4px;
 }
 
+html[data-ui-skin="kinetic"] .badge-watch {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fde047;
+}
+
+html[data-ui-skin="kinetic"] .badge-ignore,
+html[data-ui-skin="kinetic"] .badge-neutral {
+  background: #1e2430;
+  color: #cbd5e1;
+}
+
+html[data-ui-skin="kinetic"] .app-search {
+  background: #181c24;
+  border-color: #333c4f;
+  color: #cbd5e1;
+}
+
+html[data-ui-skin="kinetic"] .app-search input {
+  color: #f8fafc;
+}
+
+html[data-ui-skin="kinetic"] .app-search input::placeholder {
+  color: #9ea9bc;
+}
+
 html[data-ui-skin="kinetic"] .app-main {
   margin-left: 0;
   padding-top: 52px;
@@ -273,8 +302,39 @@ html[data-ui-skin="kinetic"] .app-main {
 
 html[data-ui-skin="kinetic"] .app-topbar {
   top: 52px;
-  background: rgba(9, 10, 12, 0.92);
-  border-bottom: 1px solid #232833;
+  background: rgba(9, 10, 12, 0.94);
+  border-bottom: 1px solid #2a3140;
+}
+
+/* Kinetic 暗色模式补强：把个别未写 dark: 前缀的深色文字提亮，确保暗底可读 */
+html[data-ui-skin="kinetic"] .text-slate-600,
+html[data-ui-skin="kinetic"] .text-gray-600 {
+  color: #cbd5e1;
+}
+
+html[data-ui-skin="kinetic"] .text-blue-700,
+html[data-ui-skin="kinetic"] .text-blue-800 {
+  color: #93c5fd;
+}
+
+html[data-ui-skin="kinetic"] .text-purple-700 {
+  color: #d8b4fe;
+}
+
+html[data-ui-skin="kinetic"] .text-emerald-700,
+html[data-ui-skin="kinetic"] .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+html[data-ui-skin="kinetic"] .text-amber-700,
+html[data-ui-skin="kinetic"] .text-amber-800 {
+  color: #fcd34d;
+}
+
+html[data-ui-skin="kinetic"] .text-red-700,
+html[data-ui-skin="kinetic"] .text-rose-700,
+html[data-ui-skin="kinetic"] .text-rose-800 {
+  color: #fda4af;
 }
 
 /* Kinetic 顶部全宽精密命令坞 */
@@ -290,7 +350,7 @@ html[data-ui-skin="kinetic"] .app-topbar {
   gap: 12px;
   padding: 0 20px;
   background: #090a0c;
-  border-bottom: 1px solid #232833;
+  border-bottom: 1px solid #2a3140;
 }
 
 .kinetic-dock-tab {
@@ -302,7 +362,7 @@ html[data-ui-skin="kinetic"] .app-topbar {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 12px;
   letter-spacing: 0.03em;
-  color: #8a93a5;
+  color: #cbd5e1;
   text-decoration: none;
   border-bottom: 2px solid transparent;
   white-space: nowrap;
@@ -310,11 +370,11 @@ html[data-ui-skin="kinetic"] .app-topbar {
 }
 
 .kinetic-dock-tab:hover {
-  color: #f4f5f7;
+  color: #ffffff;
 }
 
 .kinetic-dock-tab.active {
-  color: #f4f5f7;
+  color: #ffffff;
   border-bottom-color: #d4ff00;
   font-weight: 600;
 }
@@ -323,34 +383,37 @@ html[data-ui-skin="kinetic"] .app-topbar {
 html[data-ui-skin="prism"] {
   --canvas: 234 242 251;        /* #EAF2FB */
   --surface: 255 255 255;
-  --surface-2: 243 247 253;
-  --surface-3: 230 238 250;
-  --ink: 20 24 33;              /* #141821 Deep Charcoal */
-  --ink-muted: 91 100 117;      /* #5B6475 */
-  --ink-faint: 128 138 156;
-  --line: 214 225 240;
+  --surface-2: 241 246 253;
+  --surface-3: 226 235 248;
+  --ink: 15 20 30;              /* #0F141E Deep Charcoal (~17:1) */
+  --ink-muted: 52 62 78;        /* #343E4E (~9.6:1 AAA) */
+  --ink-faint: 80 91 108;       /* #505B6C (~6.4:1 AA+) */
+  --line: 203 216 235;
   --ring: 37 99 235;            /* #2563EB Sapphire Blue */
   --accent: 37 99 235;
   --accent-hover: 29 78 216;
   --accent-soft: 219 234 254;
-  --brand: 37 99 235;
-  --farm: 16 185 129;
+  --brand: 29 78 216;
+  --farm: 4 120 87;             /* #047857 Deep Emerald on glass */
   --farm-soft: 209 250 229;
-  --farm-dark: 5 150 105;
-  --watch: 217 119 6;
+  --farm-dark: 6 95 70;
+  --watch: 180 83 9;            /* #B45309 Deep Amber on glass */
   --watch-soft: 254 243 199;
   --watch-dark: 146 64 14;
+  --ignore: 71 85 105;
+  --ignore-soft: 232 238 247;
+  --ignore-dark: 51 65 85;
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
-  --shadow-sm: 0 10px 30px -10px rgba(30, 58, 138, 0.1), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 10px 30px -10px rgba(30, 58, 138, 0.1), 0 1px 2px rgba(15, 23, 42, 0.05);
   --shadow-md: 0 20px 44px -16px rgba(30, 58, 138, 0.16);
-  --foreground: #141821;
-  --border: #d6e1f0;
-  --state-success: #10b981;
-  --state-warning: #d97706;
-  --state-error: #f43f5e;
-  --state-info: #2563eb;
+  --foreground: #0f141e;
+  --border: #cbd8eb;
+  --state-success: #047857;
+  --state-warning: #b45309;
+  --state-error: #be123c;
+  --state-info: #1d4ed8;
 }
 
 html[data-ui-skin="prism"] body {
@@ -360,7 +423,7 @@ html[data-ui-skin="prism"] body {
     radial-gradient(at 52% 100%, #dcfce7 0%, transparent 50%),
     #edf4fb;
   background-attachment: fixed;
-  color: #141821;
+  color: #0f141e;
 }
 
 html[data-ui-skin="prism"] .card,
@@ -368,14 +431,14 @@ html[data-ui-skin="prism"] .dash-card,
 html[data-ui-skin="prism"] .ins-card,
 html[data-ui-skin="prism"] .ops-card,
 html[data-ui-skin="prism"] .pd-card {
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(20px) saturate(1.25);
   -webkit-backdrop-filter: blur(20px) saturate(1.25);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.95);
   border-radius: 20px;
   box-shadow:
-    0 10px 30px -12px rgba(30, 58, 138, 0.11),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    0 10px 30px -12px rgba(30, 58, 138, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
 html[data-ui-skin="prism"] .btn-primary {
@@ -392,15 +455,15 @@ html[data-ui-skin="prism"] .btn-primary:hover {
 }
 
 html[data-ui-skin="prism"] .btn-secondary {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.86);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  color: #141821;
+  border: 1px solid rgba(203, 216, 235, 0.9);
+  color: #0f141e;
   border-radius: 9999px;
 }
 
 html[data-ui-skin="prism"] .btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.95);
+  background: #ffffff;
 }
 
 html[data-ui-skin="prism"] .app-main {
@@ -410,9 +473,9 @@ html[data-ui-skin="prism"] .app-main {
 
 html[data-ui-skin="prism"] .app-topbar {
   top: 72px;
-  background: rgba(238, 244, 252, 0.68);
+  background: rgba(240, 246, 253, 0.82);
   backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.78);
+  border-bottom: 1px solid rgba(203, 216, 235, 0.8);
 }
 
 /* Prism 顶部居中悬浮毛玻璃胶囊导航坞 */
@@ -438,10 +501,10 @@ html[data-ui-skin="prism"] .app-topbar {
   gap: 4px;
   padding: 5px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(22px) saturate(1.3);
   -webkit-backdrop-filter: blur(22px) saturate(1.3);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(203, 216, 235, 0.85);
   box-shadow:
     0 12px 32px -12px rgba(30, 58, 138, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 1);
@@ -455,21 +518,173 @@ html[data-ui-skin="prism"] .app-topbar {
   border-radius: 9999px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #5b6475;
+  color: #334155;
   text-decoration: none;
   white-space: nowrap;
   transition: background-color 150ms ease, color 150ms ease;
 }
 
 .prism-dock-pill:hover {
-  color: #141821;
-  background: rgba(255, 255, 255, 0.75);
+  color: #0f141e;
+  background: rgba(226, 238, 252, 0.75);
 }
 
 .prism-dock-pill.active {
-  background: #141821;
+  background: #0f141e;
   color: #ffffff;
   font-weight: 600;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * 浅色皮肤（AERO & PRISM）全站浅色字自动对比度校准
+ * 解决历史组件写死 text-*-300 / text-*-400 在白底/毛玻璃底上发白看不清的问题，
+ * 同时保留明确深色弹窗（bg-slate-900 / bg-slate-950）内的亮色字不变。
+ * ═══════════════════════════════════════════════════════════════════════ */
+html[data-ui-skin="aero"] .text-emerald-300,
+html[data-ui-skin="aero"] .text-emerald-400,
+html[data-ui-skin="aero"] .text-brand-300,
+html[data-ui-skin="aero"] .text-brand-400,
+html[data-ui-skin="aero"] .text-farm,
+html[data-ui-skin="prism"] .text-emerald-300,
+html[data-ui-skin="prism"] .text-emerald-400,
+html[data-ui-skin="prism"] .text-brand-300,
+html[data-ui-skin="prism"] .text-brand-400,
+html[data-ui-skin="prism"] .text-farm {
+  color: #047857;
+}
+
+html[data-ui-skin="aero"] .text-watch,
+html[data-ui-skin="prism"] .text-watch {
+  color: #b45309;
+}
+
+html[data-ui-skin="aero"] .badge-farm,
+html[data-ui-skin="prism"] .badge-farm {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+html[data-ui-skin="aero"] .badge-watch,
+html[data-ui-skin="prism"] .badge-watch {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+html[data-ui-skin="aero"] .badge-ignore,
+html[data-ui-skin="prism"] .badge-ignore {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+html[data-ui-skin="kinetic"] .text-farm {
+  color: #34d399;
+}
+
+html[data-ui-skin="kinetic"] .text-watch {
+  color: #fbbf24;
+}
+
+html[data-ui-skin="aero"] .text-cyan-300,
+html[data-ui-skin="aero"] .text-cyan-400,
+html[data-ui-skin="prism"] .text-cyan-300,
+html[data-ui-skin="prism"] .text-cyan-400 {
+  color: #0e7490;
+}
+
+html[data-ui-skin="aero"] .text-amber-300,
+html[data-ui-skin="aero"] .text-amber-400,
+html[data-ui-skin="prism"] .text-amber-300,
+html[data-ui-skin="prism"] .text-amber-400 {
+  color: #b45309;
+}
+
+html[data-ui-skin="aero"] .text-rose-300,
+html[data-ui-skin="aero"] .text-rose-400,
+html[data-ui-skin="prism"] .text-rose-300,
+html[data-ui-skin="prism"] .text-rose-400 {
+  color: #be123c;
+}
+
+html[data-ui-skin="aero"] .text-red-300,
+html[data-ui-skin="aero"] .text-red-400,
+html[data-ui-skin="prism"] .text-red-300,
+html[data-ui-skin="prism"] .text-red-400 {
+  color: #b91c1c;
+}
+
+html[data-ui-skin="aero"] .text-purple-300,
+html[data-ui-skin="aero"] .text-purple-400,
+html[data-ui-skin="prism"] .text-purple-300,
+html[data-ui-skin="prism"] .text-purple-400 {
+  color: #6d28d9;
+}
+
+html[data-ui-skin="aero"] .text-indigo-300,
+html[data-ui-skin="aero"] .text-indigo-400,
+html[data-ui-skin="prism"] .text-indigo-300,
+html[data-ui-skin="prism"] .text-indigo-400 {
+  color: #4338ca;
+}
+
+html[data-ui-skin="aero"] .text-blue-300,
+html[data-ui-skin="aero"] .text-blue-400,
+html[data-ui-skin="prism"] .text-blue-300,
+html[data-ui-skin="prism"] .text-blue-400 {
+  color: #1d4ed8;
+}
+
+html[data-ui-skin="aero"] .text-slate-400,
+html[data-ui-skin="prism"] .text-slate-400 {
+  color: #475569;
+}
+
+/* 明确深色卡片/弹窗容器内部保持亮色字，不被浅色皮肤规则压暗 */
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-emerald-300,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-emerald-400,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-emerald-300,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-emerald-400 {
+  color: #34d399;
+}
+
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-cyan-300,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-cyan-400,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-cyan-300,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-cyan-400 {
+  color: #22d3ee;
+}
+
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-amber-300,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-amber-400,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-amber-300,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-amber-400 {
+  color: #fbbf24;
+}
+
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-rose-300,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-rose-400,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-red-300,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-red-400,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-rose-300,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-rose-400,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-red-300,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-red-400 {
+  color: #fda4af;
+}
+
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-indigo-300,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-indigo-400,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-purple-300,
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-purple-400,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-indigo-300,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-indigo-400,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-purple-300,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-purple-400 {
+  color: #c4b5fd;
+}
+
+html[data-ui-skin="aero"] [class*="bg-slate-9"] .text-slate-400,
+html[data-ui-skin="prism"] [class*="bg-slate-9"] .text-slate-400 {
+  color: #94a3b8;
 }
 
 /* ── 通用皮肤切换器小组件样式 ────────────────────────────────────────── */
@@ -506,18 +721,23 @@ html[data-ui-skin="prism"] .app-topbar {
 .skin-switcher-btn.active {
   background: rgb(var(--surface));
   color: rgb(var(--ink));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 
 html[data-ui-skin="kinetic"] .skin-switcher {
   border-radius: 6px;
-  background: #111318;
-  border-color: #232833;
+  background: #181c24;
+  border-color: #333c4f;
 }
 
 html[data-ui-skin="kinetic"] .skin-switcher-btn {
   border-radius: 4px;
+  color: #cbd5e1;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html[data-ui-skin="kinetic"] .skin-switcher-btn:hover {
+  color: #ffffff;
 }
 
 html[data-ui-skin="kinetic"] .skin-switcher-btn.active {

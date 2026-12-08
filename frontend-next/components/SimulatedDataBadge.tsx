@@ -44,7 +44,7 @@ export function SimulatedDataBadge({
   return (
     <span
       title={tip}
-      className={`inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-400 ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border border-amber-600/35 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:border-amber-400/40 dark:bg-amber-500/15 dark:text-amber-300 ${className}`}
     >
       <span aria-hidden>⚠️</span>
       <span>模拟数据</span>
@@ -70,7 +70,7 @@ export function RealDataBadge({
   return (
     <span
       title={tip}
-      className={`inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full border border-emerald-600/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-500/15 dark:text-emerald-300 ${className}`}
     >
       <span aria-hidden>✓</span>
       <span>{label}</span>
