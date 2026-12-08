@@ -13,9 +13,11 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { TopBar } from '@/components/TopBar';
+import { useTheme } from '@/components/ThemeProvider';
 import { Switch, Toast } from '@/components/ui';
 import { WatchedWalletsPanel } from '@/components/WatchedWalletsPanel';
 import { apiFetch } from '@/lib/api';
+import { UI_SKINS } from '@/lib/uiSkins';
 
 // ── 配置数据（只读展示，对齐设计稿默认值） ──
 
@@ -319,6 +321,7 @@ function ReadonlyValue({ value, mono }: { value?: unknown; mono?: boolean }) {
 // ── 主页面 ──
 
 export default function SettingsPage() {
+  const { skin, setSkin } = useTheme();
   const [activeSection, setActiveSection] = useState('set-access');
   const [runtimeConfig, setRuntimeConfig] = useState<RuntimeConfig | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info' } | null>(null);
@@ -442,6 +445,56 @@ export default function SettingsPage() {
       </TopBar>
 
       <div className="app-content animate-fade-in">
+        {/* ── 三套全新 UI 主题实时切换画廊 ── */}
+        <section className="dash-card mb-5 p-4" aria-label="界面皮肤切换">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 className="text-sm font-bold text-ink m-0">UI 主题皮肤与外壳切换</h2>
+              <p className="text-xs text-ink-muted mt-0.5">
+                内置三套独立视觉系统与导航外壳，点击即刻无刷新切换并自动持久化到本地浏览器。
+              </p>
+            </div>
+            <span className="font-mono text-[11px] text-ink-faint">当前：{skin.toUpperCase()}</span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {UI_SKINS.map((item) => {
+              const active = skin === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSkin(item.id)}
+                  aria-pressed={active}
+                  className={`text-left rounded-xl border p-3.5 transition cursor-pointer ${
+                    active
+                      ? 'border-farm ring-2 ring-farm/25 bg-surface-2/60'
+                      : 'border-line bg-surface hover:bg-surface-2/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="inline-block h-4 w-4 rounded-full border border-black/15 shrink-0"
+                        style={{
+                          background: `linear-gradient(135deg, ${item.swatchBg} 50%, ${item.swatchAccent} 50%)`,
+                        }}
+                      />
+                      <span className="font-mono text-xs font-bold text-ink">{item.brand}</span>
+                    </div>
+                    {active && (
+                      <span className="rounded-full bg-farm/15 px-2 py-0.5 text-[10px] font-semibold text-farm">
+                        使用中
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-1.5 text-xs font-semibold text-ink">{item.label}</div>
+                  <div className="mt-0.5 text-[11px] text-ink-muted">{item.tagline}</div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         <div className="set-layout">
           {/* 锚点子导航 */}
           <nav className="set-side" aria-label="设置分组">

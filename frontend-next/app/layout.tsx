@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './skins.css';
 import { BackToTop } from '@/components/BackToTop';
 import { Nav } from '@/components/Nav';
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -9,12 +10,12 @@ export const metadata: Metadata = {
   description: 'Web3 早期项目自动发现、多维评分与空投决策系统',
 };
 
-// 首帧前同步应用主题，消除 dark 模式用户的白屏闪烁（FOUC）。
-const themeInitScript = `(function(){try{var t=localStorage.getItem('aa-theme');if(!t){t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();`;
+// 首帧前同步应用 3 套 UI 皮肤（aero / kinetic / prism），消除 FOUC 闪烁。
+const themeInitScript = `(function(){try{var s=localStorage.getItem('aa-ui-skin');if(s!=='aero'&&s!=='kinetic'&&s!=='prism'){var lt=localStorage.getItem('aa-theme');if(lt==='dark'){s='kinetic';}else if(lt==='light'){s='aero';}else{s=window.matchMedia('(prefers-color-scheme: dark)').matches?'kinetic':'aero';}}document.documentElement.dataset.uiSkin=s;if(s==='kinetic'){document.documentElement.classList.add('dark');}else{document.documentElement.classList.remove('dark');}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN" data-ui-skin="aero" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>

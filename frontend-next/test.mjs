@@ -27,6 +27,7 @@ const FILES = [
   './lib/apiEnvelope.test.ts',
   './lib/authRefresh.test.ts',
   './lib/proxyParity.test.ts',
+  './lib/uiSkins.test.ts',
 ];
 
 for (const f of FILES) {

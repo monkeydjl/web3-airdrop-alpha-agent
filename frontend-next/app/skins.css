@@ -1,0 +1,534 @@
+/* ═══════════════════════════════════════════════════════════════════════
+ * 三套全新 UI 视觉皮肤与自适应外壳样式（AERO / KINETIC / PRISM）
+ * 通过 html[data-ui-skin="aero" | "kinetic" | "prism"] 即时切换
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 皮肤 1：AERO ALPHA（暖白瑞士机构研究终端）──────────────────────── */
+html[data-ui-skin="aero"] {
+  --canvas: 246 244 239;        /* #F6F4EF Warm Alabaster */
+  --surface: 255 255 255;       /* #FFFFFF Pure Porcelain */
+  --surface-2: 242 239 233;     /* #F2EFE9 */
+  --surface-3: 235 231 224;     /* #EBE7E0 */
+  --ink: 17 19 21;              /* #111315 Deep Obsidian */
+  --ink-muted: 90 96 107;       /* #5A606B Slate Ink */
+  --ink-faint: 128 135 147;
+  --line: 228 224 216;          /* #E4E0D8 1px hairline */
+  --ring: 29 78 216;            /* #1D4ED8 Klein Cobalt */
+  --accent: 29 78 216;
+  --accent-hover: 30 64 175;
+  --accent-soft: 239 246 255;
+  --brand: 5 150 105;           /* #059669 Signal Emerald */
+  --farm: 5 150 105;
+  --farm-soft: 236 253 245;
+  --farm-dark: 4 120 87;
+  --watch: 217 119 6;
+  --watch-soft: 254 243 199;
+  --watch-dark: 146 64 14;
+  --sidebar-bg: 255 255 255;
+  --sidebar-border: 228 224 216;
+  --sidebar-accent: 239 246 255;
+  --sidebar-accent-fg: 29 78 216;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px -12px rgba(17, 19, 21, 0.12);
+  --foreground: #111315;
+  --border: #e4e0d8;
+  --state-success: #059669;
+  --state-warning: #d97706;
+  --state-error: #e11d48;
+  --state-info: #1d4ed8;
+}
+
+html[data-ui-skin="aero"] body {
+  background: #f6f4ef;
+  color: #111315;
+}
+
+html[data-ui-skin="aero"] .card,
+html[data-ui-skin="aero"] .dash-card,
+html[data-ui-skin="aero"] .ins-card,
+html[data-ui-skin="aero"] .ops-card,
+html[data-ui-skin="aero"] .pd-card {
+  background: #ffffff;
+  border: 1px solid #e4e0d8;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+html[data-ui-skin="aero"] .card-hover:hover,
+html[data-ui-skin="aero"] .dash-card:hover {
+  border-color: #cfc9bc;
+}
+
+html[data-ui-skin="aero"] .btn-primary {
+  background: #1d4ed8;
+  color: #ffffff;
+  border: 1px solid #1d4ed8;
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+html[data-ui-skin="aero"] .btn-primary:hover {
+  background: #1e40af;
+  border-color: #1e40af;
+  color: #ffffff;
+}
+
+html[data-ui-skin="aero"] .btn-secondary {
+  background: #ffffff;
+  border: 1px solid #dcd6ca;
+  color: #111315;
+  border-radius: 8px;
+}
+
+html[data-ui-skin="aero"] .btn-secondary:hover {
+  background: #f2efe9;
+  border-color: #c7c0b3;
+}
+
+/* AERO 桌面端采用 64px 瑞士极简左窄轨（匹配设计图） */
+html[data-ui-skin="aero"] .app-sidebar {
+  width: 68px;
+  padding: 14px 8px;
+  background: #ffffff;
+  border-right: 1px solid #e4e0d8;
+}
+
+html[data-ui-skin="aero"] .app-sidebar-brand {
+  justify-content: center;
+  padding: 6px 0 16px;
+}
+
+html[data-ui-skin="aero"] .app-sidebar-brand-text,
+html[data-ui-skin="aero"] .app-sidebar-footer-text,
+html[data-ui-skin="aero"] .app-sidebar-engine-badges {
+  display: none;
+}
+
+html[data-ui-skin="aero"] .app-sidebar-nav {
+  align-items: center;
+  gap: 4px;
+}
+
+html[data-ui-skin="aero"] .app-sidebar-nav-item {
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 10px;
+  position: relative;
+}
+
+html[data-ui-skin="aero"] .app-sidebar-nav-item.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+html[data-ui-skin="aero"] .app-sidebar-nav-label {
+  display: none;
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #111315;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 80;
+  box-shadow: 0 6px 20px rgba(17, 19, 21, 0.18);
+}
+
+html[data-ui-skin="aero"] .app-sidebar-nav-item:hover .app-sidebar-nav-label {
+  display: block;
+}
+
+html[data-ui-skin="aero"] .app-sidebar-footer {
+  padding: 10px 4px 4px;
+}
+
+html[data-ui-skin="aero"] .app-sidebar-api {
+  justify-content: center;
+}
+
+html[data-ui-skin="aero"] .app-main {
+  margin-left: 68px;
+}
+
+html[data-ui-skin="aero"] .app-topbar {
+  background: rgba(246, 244, 239, 0.9);
+  border-bottom: 1px solid #e4e0d8;
+}
+
+/* ── 皮肤 2：KINETIC // ALPHA（深空黑 · 酸性电光绿精密量化终端）──────── */
+html[data-ui-skin="kinetic"] {
+  --canvas: 9 10 12;            /* #090A0C Deep Carbon Void */
+  --surface: 17 19 24;          /* #111318 Matte Graphite */
+  --surface-2: 23 26 33;        /* #171A21 */
+  --surface-3: 30 35 45;        /* #1E232D */
+  --ink: 244 245 247;           /* #F4F5F7 Chalk White */
+  --ink-muted: 138 147 165;     /* #8A93A5 Cool Grey */
+  --ink-faint: 98 107 125;
+  --line: 35 40 51;             /* #232833 1px architectural hairline */
+  --ring: 212 255 0;            /* #D4FF00 Acid Volt Lime */
+  --accent: 212 255 0;
+  --accent-hover: 228 255 85;
+  --accent-soft: 36 44 10;
+  --brand: 212 255 0;
+  --farm: 16 185 129;
+  --farm-soft: 12 46 36;
+  --farm-dark: 110 231 183;
+  --watch: 245 158 11;
+  --watch-soft: 48 33 10;
+  --watch-dark: 252 211 77;
+  --ignore: 100 116 139;
+  --ignore-soft: 24 28 36;
+  --ignore-dark: 148 163 184;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 6px;
+  --shadow-sm: none;
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.55);
+  --foreground: #f4f5f7;
+  --border: #232833;
+  --state-success: #10b981;
+  --state-warning: #f59e0b;
+  --state-error: #ff3b5c;
+  --state-info: #38bdf8;
+}
+
+html[data-ui-skin="kinetic"] body {
+  background: #090a0c;
+  color: #f4f5f7;
+}
+
+/* 彻底移除旧 dark 模式的绿色霓虹光晕，改为工业精密发丝描边 */
+html[data-ui-skin="kinetic"] .card,
+html[data-ui-skin="kinetic"] .dash-card,
+html[data-ui-skin="kinetic"] .ins-card,
+html[data-ui-skin="kinetic"] .ops-card,
+html[data-ui-skin="kinetic"] .pd-card {
+  background: #111318;
+  border: 1px solid #232833;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+html[data-ui-skin="kinetic"] .card-hover {
+  background: #111318;
+  border-color: #232833;
+}
+
+html[data-ui-skin="kinetic"] .card-hover:hover {
+  border-color: #d4ff00;
+  box-shadow: none;
+  transform: none;
+}
+
+html[data-ui-skin="kinetic"] .btn-primary {
+  background: #d4ff00;
+  color: #090a0c;
+  border: 1px solid #d4ff00;
+  border-radius: 6px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+html[data-ui-skin="kinetic"] .btn-primary:hover {
+  background: #e5ff52;
+  border-color: #e5ff52;
+  color: #090a0c;
+  box-shadow: none;
+}
+
+html[data-ui-skin="kinetic"] .btn-secondary {
+  background: #171a21;
+  border: 1px solid #2b3140;
+  color: #f4f5f7;
+  border-radius: 6px;
+}
+
+html[data-ui-skin="kinetic"] .btn-secondary:hover {
+  background: #1e232d;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+html[data-ui-skin="kinetic"] .badge-farm {
+  background: #d4ff00;
+  color: #090a0c;
+  font-weight: 700;
+  border-radius: 4px;
+}
+
+html[data-ui-skin="kinetic"] .app-main {
+  margin-left: 0;
+  padding-top: 52px;
+}
+
+html[data-ui-skin="kinetic"] .app-topbar {
+  top: 52px;
+  background: rgba(9, 10, 12, 0.92);
+  border-bottom: 1px solid #232833;
+}
+
+/* Kinetic 顶部全宽精密命令坞 */
+.kinetic-dock {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  background: #090a0c;
+  border-bottom: 1px solid #232833;
+}
+
+.kinetic-dock-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  color: #8a93a5;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.kinetic-dock-tab:hover {
+  color: #f4f5f7;
+}
+
+.kinetic-dock-tab.active {
+  color: #f4f5f7;
+  border-bottom-color: #d4ff00;
+  font-weight: 600;
+}
+
+/* ── 皮肤 3：PRISM ALPHA（空间毛玻璃沉浸工作台）──────────────────────── */
+html[data-ui-skin="prism"] {
+  --canvas: 234 242 251;        /* #EAF2FB */
+  --surface: 255 255 255;
+  --surface-2: 243 247 253;
+  --surface-3: 230 238 250;
+  --ink: 20 24 33;              /* #141821 Deep Charcoal */
+  --ink-muted: 91 100 117;      /* #5B6475 */
+  --ink-faint: 128 138 156;
+  --line: 214 225 240;
+  --ring: 37 99 235;            /* #2563EB Sapphire Blue */
+  --accent: 37 99 235;
+  --accent-hover: 29 78 216;
+  --accent-soft: 219 234 254;
+  --brand: 37 99 235;
+  --farm: 16 185 129;
+  --farm-soft: 209 250 229;
+  --farm-dark: 5 150 105;
+  --watch: 217 119 6;
+  --watch-soft: 254 243 199;
+  --watch-dark: 146 64 14;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-sm: 0 10px 30px -10px rgba(30, 58, 138, 0.1), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 20px 44px -16px rgba(30, 58, 138, 0.16);
+  --foreground: #141821;
+  --border: #d6e1f0;
+  --state-success: #10b981;
+  --state-warning: #d97706;
+  --state-error: #f43f5e;
+  --state-info: #2563eb;
+}
+
+html[data-ui-skin="prism"] body {
+  background:
+    radial-gradient(at 8% 0%, #dbeafe 0%, transparent 48%),
+    radial-gradient(at 92% 6%, #ede9fe 0%, transparent 46%),
+    radial-gradient(at 52% 100%, #dcfce7 0%, transparent 50%),
+    #edf4fb;
+  background-attachment: fixed;
+  color: #141821;
+}
+
+html[data-ui-skin="prism"] .card,
+html[data-ui-skin="prism"] .dash-card,
+html[data-ui-skin="prism"] .ins-card,
+html[data-ui-skin="prism"] .ops-card,
+html[data-ui-skin="prism"] .pd-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(20px) saturate(1.25);
+  -webkit-backdrop-filter: blur(20px) saturate(1.25);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 20px;
+  box-shadow:
+    0 10px 30px -12px rgba(30, 58, 138, 0.11),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+html[data-ui-skin="prism"] .btn-primary {
+  background: #2563eb;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9999px;
+  box-shadow: 0 6px 18px -6px rgba(37, 99, 235, 0.45);
+}
+
+html[data-ui-skin="prism"] .btn-primary:hover {
+  background: #1d4ed8;
+  color: #ffffff;
+}
+
+html[data-ui-skin="prism"] .btn-secondary {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  color: #141821;
+  border-radius: 9999px;
+}
+
+html[data-ui-skin="prism"] .btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+html[data-ui-skin="prism"] .app-main {
+  margin-left: 0;
+  padding-top: 72px;
+}
+
+html[data-ui-skin="prism"] .app-topbar {
+  top: 72px;
+  background: rgba(238, 244, 252, 0.68);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.78);
+}
+
+/* Prism 顶部居中悬浮毛玻璃胶囊导航坞 */
+.prism-dock-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 24px;
+  pointer-events: none;
+}
+
+.prism-dock-capsule {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow:
+    0 12px 32px -12px rgba(30, 58, 138, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.prism-dock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #5b6475;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.prism-dock-pill:hover {
+  color: #141821;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.prism-dock-pill.active {
+  background: #141821;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* ── 通用皮肤切换器小组件样式 ────────────────────────────────────────── */
+.skin-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9999px;
+  border: 1px solid rgb(var(--line));
+  background: rgb(var(--surface-2));
+}
+
+.skin-switcher-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(var(--ink-muted));
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.skin-switcher-btn:hover {
+  color: rgb(var(--ink));
+}
+
+.skin-switcher-btn.active {
+  background: rgb(var(--surface));
+  color: rgb(var(--ink));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+html[data-ui-skin="kinetic"] .skin-switcher {
+  border-radius: 6px;
+  background: #111318;
+  border-color: #232833;
+}
+
+html[data-ui-skin="kinetic"] .skin-switcher-btn {
+  border-radius: 4px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+html[data-ui-skin="kinetic"] .skin-switcher-btn.active {
+  background: #d4ff00;
+  color: #090a0c;
+  box-shadow: none;
+}
+
+@media (max-width: 900px) {
+  .kinetic-dock,
+  .prism-dock-bar {
+    padding: 0 10px;
+  }
+}
