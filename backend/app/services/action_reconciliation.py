@@ -1639,6 +1639,99 @@ def reconcile_from_sqlite_ro(
     return report
 
 
+def _row_to_dict(row: Any) -> dict[str, Any]:
+    """Convert sqlite3.Row / PgRow / dict / tuple-like row into a plain dict."""
+    if isinstance(row, dict):
+        return dict(row)
+    from app.db import dict_from_row
+
+    return dict_from_row(row)
+
+
+def reconcile_from_connection(
+    conn: Any,
+    *,
+    config: ReconciliationConfig,
+    user_id: str | None = None,
+) -> ReconciliationReport:
+    """Run strictly read-only same-batch reconciliation against a live DB connection.
+
+    Works uniformly with SQLite (`sqlite3.Connection`) and `DbConnection`
+    (PostgreSQL/SQLite wrapper). Never mutates any table. When ``user_id`` is
+    provided, filters recommendations, interactions, skips, feedback, and ROI
+    outcomes to that normalized user scope (defaulting NULL/empty rows to
+    ``DEFAULT_USER``); when ``user_id`` is ``None``, aggregates across all users.
+    """
+    scoped_uid = _normalize_user_id(user_id) if user_id is not None else None
+    cutoff_floor = (config.window_start - timedelta(days=1)).strftime("%Y-%m-%d")
+
+    def _query_rows(sql: str, params: tuple[Any, ...] = ()) -> tuple[list[dict[str, Any]], bool]:
+        try:
+            cur = conn.execute(sql, params)
+            rows = cur.fetchall()
+            return ([_row_to_dict(r) for r in rows], True)
+        except Exception:
+            return ([], False)
+
+    if scoped_uid is None:
+        recs, has_rec_table = _query_rows(
+            "SELECT * FROM action_queue_recommendations WHERE recommended_at >= ?",
+            (cutoff_floor,),
+        )
+        interactions, _ = _query_rows("SELECT * FROM interactions")
+        skips, _ = _query_rows("SELECT * FROM project_skips")
+        feedback_rows, _ = _query_rows("SELECT * FROM feedback")
+        roi_outcomes, _ = _query_rows("SELECT * FROM roi_outcomes")
+    else:
+        recs, has_rec_table = _query_rows(
+            "SELECT * FROM action_queue_recommendations WHERE recommended_at >= ? AND COALESCE(NULLIF(TRIM(user_id), ''), ?) = ?",
+            (cutoff_floor, DEFAULT_USER, scoped_uid),
+        )
+        interactions, _ = _query_rows(
+            "SELECT * FROM interactions WHERE COALESCE(NULLIF(TRIM(user_id), ''), ?) = ?",
+            (DEFAULT_USER, scoped_uid),
+        )
+        skips, _ = _query_rows(
+            "SELECT * FROM project_skips WHERE COALESCE(NULLIF(TRIM(user_id), ''), ?) = ?",
+            (DEFAULT_USER, scoped_uid),
+        )
+        feedback_rows, _ = _query_rows(
+            "SELECT * FROM feedback WHERE COALESCE(NULLIF(TRIM(user_id), ''), ?) = ?",
+            (DEFAULT_USER, scoped_uid),
+        )
+        roi_outcomes, _ = _query_rows(
+            "SELECT * FROM roi_outcomes WHERE COALESCE(NULLIF(TRIM(user_id), ''), ?) = ?",
+            (DEFAULT_USER, scoped_uid),
+        )
+
+    projects_rows, _ = _query_rows("SELECT * FROM projects")
+    projects_by_id: dict[str, dict[str, Any]] = {}
+    for proj in projects_rows:
+        pid = str(proj.get("id") or "").strip()
+        if pid:
+            projects_by_id[pid] = proj
+
+    report = reconcile_batch(
+        recommendations=recs,
+        interactions=interactions,
+        skips=skips,
+        feedback_rows=feedback_rows,
+        roi_outcomes=roi_outcomes,
+        projects_by_id=projects_by_id,
+        config=config,
+    )
+    report.diagnostics["input_mode"] = "live_db_ro"
+    report.diagnostics["scoped_user_id"] = scoped_uid or "all"
+    report.diagnostics["recommendation_log_table_present"] = has_rec_table
+    report.diagnostics["live_interactions_in_db"] = sum(1 for r in interactions if not _is_backtest_row(r))
+    report.diagnostics["live_feedback_with_outcome_in_db"] = sum(
+        1 for r in feedback_rows if not _is_backtest_row(r) and r.get("outcome") is not None
+    )
+    report.diagnostics["live_roi_outcomes_in_db"] = sum(1 for r in roi_outcomes if not _is_backtest_row(r))
+    report.diagnostics["backtest_roi_outcomes_in_db"] = sum(1 for r in roi_outcomes if _is_backtest_row(r))
+    return report
+
+
 def _decision_reason_zh(reason: str) -> str:
     return {
         "selected": "首位原因在最不利未知项归类下仍保持领先，可提交确认单",

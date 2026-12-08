@@ -22,6 +22,8 @@ interface ComparedProject {
   label: 'FARM' | 'WATCH' | 'IGNORE';
   url: string;
   dimension_scores: Record<string, number>;
+  missing_dimensions?: string[];
+  scored_dimensions_count?: number;
 }
 
 interface RadarAxis {
@@ -154,7 +156,7 @@ export function ProjectComparisonModal({
         {data.projects.map((p, pIdx) => {
           const color = COLORS[pIdx % COLORS.length];
           const points = data.radar_axes.map((axis, i) => {
-            const val = (axis.values[p.id] || 50) / 100;
+            const val = (axis.values[p.id] ?? 0) / 100;
             const angle = (Math.PI * 2 / totalAxes) * i - Math.PI / 2;
             const x = center + Math.cos(angle) * radius * val;
             const y = center + Math.sin(angle) * radius * val;
@@ -312,12 +314,13 @@ export function ProjectComparisonModal({
                           <td className="px-3.5 py-2.5 font-medium text-ink">{axis.name}</td>
                           <td className="px-3.5 py-2.5 text-ink-muted">{axis.description}</td>
                           {data.projects.map((p) => {
-                            const val = axis.values[p.id];
-                            const isWin = val === maxVal;
+                            const val = axis.values[p.id] ?? 0;
+                            const isMissing = p.missing_dimensions?.includes(axis.key);
+                            const isWin = val > 0 && val === maxVal;
                             return (
                               <td key={p.id} className="px-3.5 py-2.5 font-mono">
                                 <span className={isWin ? 'font-bold text-emerald-400' : 'text-ink-muted'}>
-                                  {val}
+                                  {isMissing ? '0 (未采集)' : val}
                                 </span>
                                 {isWin && <span className="ml-1 text-[10px] text-emerald-400">★</span>}
                               </td>
@@ -329,6 +332,19 @@ export function ProjectComparisonModal({
                   </tbody>
                 </table>
               </div>
+
+              {data.projects.some((p) => (p.missing_dimensions?.length ?? 0) > 0) && (
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300 space-y-1">
+                  <div className="font-semibold">数据诚实度提示：未采集维度以 0 展示（不填充默认安慰分）</div>
+                  {data.projects
+                    .filter((p) => (p.missing_dimensions?.length ?? 0) > 0)
+                    .map((p) => (
+                      <div key={p.id} className="text-[11px] opacity-90">
+                        {p.name} 缺口维度：{p.missing_dimensions?.join(', ')}
+                      </div>
+                    ))}
+                </div>
+              )}
             </>
           )}
         </div>

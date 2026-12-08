@@ -4,7 +4,7 @@ import { Modal } from '@/components/Modal';
 
 import { useEffect, useState } from 'react';
 import { apiFetchEnvelope } from '@/lib/api';
-import { SimulatedDataBadge, type DataQualityMeta } from '@/components/SimulatedDataBadge';
+import { RealDataBadge, SimulatedDataBadge, type DataQualityMeta } from '@/components/SimulatedDataBadge';
 
 interface PassportStamp {
   id: string;
@@ -15,6 +15,16 @@ interface PassportStamp {
   cost_usd: number;
   difficulty: string;
   guide: string;
+}
+
+interface OnchainVerification {
+  probed_sources: number;
+  verified_sources_ok: number;
+  ens_name: string | null;
+  linea_poh_verified: boolean | null;
+  snapshot_votes_sampled: number | null;
+  contract_wallet_chains: string[];
+  declared_stamps: string[];
 }
 
 interface IdentityEvaluation {
@@ -29,7 +39,18 @@ interface IdentityEvaluation {
   active_stamps: PassportStamp[];
   missing_stamps: PassportStamp[];
   recommended_next_stamps: PassportStamp[];
+  verification_mode?: string;
+  onchain_verification?: OnchainVerification;
 }
+
+const OFFCHAIN_STAMP_OPTIONS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: 'stamp_github', label: 'GitHub (+3.65)' },
+  { id: 'stamp_twitter', label: 'Twitter/X (+2.45)' },
+  { id: 'stamp_discord', label: 'Discord (+1.85)' },
+  { id: 'stamp_google', label: 'Google (+2.25)' },
+  { id: 'stamp_holonym', label: 'Holonym ZK (+6.50)' },
+  { id: 'stamp_guild_pin', label: 'Guild Pin (+2.10)' },
+];
 
 interface IdentityPassportModalProps {
   isOpen: boolean;
@@ -50,15 +71,19 @@ export default function IdentityPassportModal({
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'my_stamps' | 'guide'>('my_stamps');
   const [dataQuality, setDataQuality] = useState<DataQualityMeta | null>(null);
+  const [declaredStamps, setDeclaredStamps] = useState<string[]>([]);
 
-  const evaluate = async (addr: string) => {
+  const evaluate = async (addr: string, stamps: string[] = declaredStamps) => {
     if (!addr.trim()) return;
     setLoading(true);
     try {
       const [resEval, resGuide] = await Promise.all([
         apiFetchEnvelope<{ data: IdentityEvaluation; data_quality?: DataQualityMeta }>('/identity/evaluate', {
           method: 'POST',
-          body: JSON.stringify({ wallet_address: addr }),
+          body: JSON.stringify({
+            wallet_address: addr,
+            declared_stamps: stamps,
+          }),
         }),
         apiFetchEnvelope<{ data: { guide: PassportStamp[] } }>('/identity/stamping-guide'),
       ]);
@@ -70,6 +95,14 @@ export default function IdentityPassportModal({
     } finally {
       setLoading(false);
     }
+  };
+
+  const toggleDeclaredStamp = (id: string) => {
+    const next = declaredStamps.includes(id)
+      ? declaredStamps.filter((item) => item !== id)
+      : [...declaredStamps, id];
+    setDeclaredStamps(next);
+    evaluate(wallet, next);
   };
 
   useEffect(() => {
@@ -89,6 +122,7 @@ export default function IdentityPassportModal({
             <div>
               <h3 className="text-lg font-bold text-ink flex items-center gap-2 flex-wrap">
                 <span>链上人机身份凭证聚合与 Gitcoin Passport 戳记提升仪</span>
+                <RealDataBadge dataQuality={dataQuality} label="4 源链上实测" />
                 <SimulatedDataBadge dataQuality={dataQuality} note="启发式凭据分估算，非 Gitcoin 官方实时分数" />
               </h3>
               <p className="text-xs text-ink-muted">
@@ -106,22 +140,47 @@ export default function IdentityPassportModal({
         </div>
 
         {/* Search / Evaluate Bar */}
-        <div className="pt-4 flex gap-2">
-          <input
-            type="text"
-            value={wallet}
-            onChange={(e) => setWallet(e.target.value)}
-            placeholder="输入 EVM 钱包地址 (0x...)"
-            className="flex-1 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2 text-xs font-mono text-ink placeholder:text-ink-muted"
-          />
-          <button
-            type="button"
-            disabled={loading}
-            onClick={() => evaluate(wallet)}
-            className="btn-primary !py-2 !px-4 text-xs font-semibold"
-          >
-            {loading ? '评估中…' : '🔍 评估得分'}
-          </button>
+        <div className="pt-4 space-y-2.5">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={wallet}
+              onChange={(e) => setWallet(e.target.value)}
+              placeholder="输入 EVM 钱包地址 (0x...)"
+              className="flex-1 rounded-xl border border-line bg-surface-2/60 px-3.5 py-2 text-xs font-mono text-ink placeholder:text-ink-muted"
+            />
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => evaluate(wallet, declaredStamps)}
+              className="btn-primary !py-2 !px-4 text-xs font-semibold"
+            >
+              {loading ? '评估中…' : '🔍 评估得分'}
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-ink-muted mr-1">链下 OAuth / ZK 戳记声明:</span>
+            {OFFCHAIN_STAMP_OPTIONS.map((opt) => {
+              const selected = declaredStamps.includes(opt.id);
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => toggleDeclaredStamp(opt.id)}
+                  className={`px-2 py-0.5 rounded-lg border transition ${
+                    selected
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400 font-semibold'
+                      : 'border-line bg-surface-2/60 text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {selected ? '✓ ' : '+ '}
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Content */}
@@ -174,6 +233,44 @@ export default function IdentityPassportModal({
                   </div>
                 </div>
               </div>
+
+              {/* On-chain live verification summary */}
+              {data.onchain_verification && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                  <div className="rounded-lg border border-line bg-surface-2/40 p-2.5">
+                    <div className="text-ink-muted">ENS 主网反向解析</div>
+                    <div className="mt-0.5 font-mono font-semibold text-ink">
+                      {data.onchain_verification.ens_name || '未绑定主域名'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-line bg-surface-2/40 p-2.5">
+                    <div className="text-ink-muted">Linea POH 真人认证</div>
+                    <div className="mt-0.5 font-semibold text-ink">
+                      {data.onchain_verification.linea_poh_verified === true
+                        ? '✓ 已认证'
+                        : data.onchain_verification.linea_poh_verified === false
+                        ? '未通过'
+                        : '查询失败'}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-line bg-surface-2/40 p-2.5">
+                    <div className="text-ink-muted">Snapshot DAO 投票</div>
+                    <div className="mt-0.5 font-mono font-semibold text-ink">
+                      {data.onchain_verification.snapshot_votes_sampled === null
+                        ? '查询失败'
+                        : `${data.onchain_verification.snapshot_votes_sampled}+ 票`}
+                    </div>
+                  </div>
+                  <div className="rounded-lg border border-line bg-surface-2/40 p-2.5">
+                    <div className="text-ink-muted">Safe 多签/合约地址</div>
+                    <div className="mt-0.5 font-mono font-semibold text-ink">
+                      {data.onchain_verification.contract_wallet_chains.length > 0
+                        ? data.onchain_verification.contract_wallet_chains.join(', ')
+                        : 'EOA 普通地址'}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Quick Recommendations */}
               {!data.is_human_verified && data.recommended_next_stamps.length > 0 && (

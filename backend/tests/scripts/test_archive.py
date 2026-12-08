@@ -722,3 +722,24 @@ class TestColdDataPruning:
         archiver = RawDataArchiver(dry_run=False)
         assert archiver.prune_opportunity_economic_snapshots(db_conn, retention_days=90) == 0
         assert db_conn.execute("SELECT COUNT(*) FROM opportunity_economic_snapshots").fetchone()[0] == 1
+
+    def test_prune_action_queue_recommendations_dry_and_live(self, db_conn):
+        old_time = (datetime.now(UTC) - timedelta(days=120)).isoformat()
+        new_time = datetime.now(UTC).isoformat()
+
+        db_conn.execute(
+            """
+            INSERT INTO action_queue_recommendations (
+                batch_id, user_id, project_id, task_id, recommended_at
+            ) VALUES (?, ?, ?, ?, ?), (?, ?, ?, ?, ?)
+            """,
+            ("b-old", "default", "p1", "t1", old_time, "b-new", "default", "p2", "t2", new_time),
+        )
+        db_conn.commit()
+
+        assert RawDataArchiver(dry_run=True).prune_action_queue_recommendations(db_conn, retention_days=90) == 1
+        assert db_conn.execute("SELECT COUNT(*) FROM action_queue_recommendations").fetchone()[0] == 2
+
+        assert RawDataArchiver(dry_run=False).prune_action_queue_recommendations(db_conn, retention_days=90) == 1
+        remaining = db_conn.execute("SELECT batch_id FROM action_queue_recommendations").fetchall()
+        assert [r["batch_id"] for r in remaining] == ["b-new"]

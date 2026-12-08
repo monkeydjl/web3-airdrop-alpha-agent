@@ -1459,7 +1459,7 @@ CI 跑 pytest 时加了：
 | 定时巡检 crontab | ❌ 无（依赖上面两个不存在的脚本） |
 | 日志采样 | ❌ 未实现 |
 | `X-Run-Id` 响应头 | ❌ 只有 `X-Disclaimer` |
-| **5 张死表**（不只 `metrics`） | ❌ `metrics`、`llm_eval_changelog`、`narratives`、`prompt_versions`、`quarantine` —— 都是「有 schema、有 repository、有单元测试、**0 行数据、除 repository 外 0 个写入方**」。逐表实测见 §12.14（`dedup_keys` 已在 2026-11-09 接上身份别名解析，`audit_logs` 已在 2026-11-26 接上管理员写操作审计，均不再算死表） |
+| **4 张死表**（不只 `metrics`） | ❌ `metrics`、`llm_eval_changelog`、`narratives`、`quarantine` —— 都是「有 schema、有 repository、有单元测试、**0 行数据、除 repository 外 0 个写入方**」。逐表实测见 §12.14（`dedup_keys` 已在 2026-11-09 接上身份别名解析，`audit_logs` 已在 2026-11-26 接上管理员写操作审计，`prompt_versions` 已在 2026-12-08 接上 `/api/v1/ops/prompts` 与 AI 简报，均不再算死表） |
 | OpenTelemetry 追踪 | ⚠️ 代码就绪，本地未装依赖 → `setup_tracing()` 返回 `False` |
 | 归档任务真实执行 | ✅ 已在跑（2026-10-01 实测：`archive_runs` 19 行全 success，首次 2026-09-04，每日 UTC 03:00 触发；当前待归档 0 行属真实「无事可做」，首次真实归档预计 2026-10-03 前后 —— §7.3） |
 | `evaluation/collection/` 采集质量周报 | ❌ 目录不存在（只有 `evaluation/llm/`） |
@@ -1790,7 +1790,7 @@ localhost `CORS_ORIGINS`）拒绝启动，是因为它们**无法自动修正** 
 
 ---
 
-### 12.14 死表不止 `metrics` 一张，是 5 张
+### 12.14 死表不止 `metrics` 一张，是 4 张
 
 此前 §11 只点了 `metrics`。2026-08-25 在**线上库**（`D:\app\data\app.db`，
 28 张表）上逐表实测行数 + 逐文件搜写入方，结果如下。
@@ -1804,7 +1804,6 @@ localhost `CORS_ORIGINS`）拒绝启动，是因为它们**无法自动修正** 
 | `metrics` | 0 | 仅 repository |
 | `llm_eval_changelog` | 0 | 仅 repository |
 | `narratives` | 0 | 仅 repository |
-| `prompt_versions` | 0 | 仅 repository |
 | `quarantine` | 0 | 仅 repository（**但隔离功能是真的，见下**） |
 
 > `dedup_keys` 已移出死表清单（2026-11-09）：身份别名解析把它作为别名表复用，
@@ -1815,6 +1814,11 @@ localhost `CORS_ORIGINS`）拒绝启动，是因为它们**无法自动修正** 
 > `requires_admin(method, path)` 的成功写操作（POST/PUT/PATCH/DELETE 且 2xx/3xx）自动经由
 > `backend/app/services/audit_log.py` 脱敏落库，支持通过管理员端点 `GET /api/v1/ops/audit-logs`
 > 按动作与操作者检索，并由归档任务按 365 天保留期定时清理。
+>
+> `prompt_versions` 已移出死表清单（2026-12-08）：管理员经 `GET /api/v1/ops/prompts`、
+> `POST /api/v1/ops/prompts`、`POST /api/v1/ops/prompts/{prompt_id}/activate` 维护版本化角色指令；
+> `backend/app/services/ai_brief.py` 生成简报时优先读取 `ai_brief/brief` 的生效版本（未配置时回退内置指令），
+> `BaseAgent._resolve_prompt_version()` 仍把生效版本号记入 LLM 调用结果。
 
 对照组（**不是**死表，用来证明这个判据不是恒真）：
 
@@ -1850,7 +1854,7 @@ localhost `CORS_ORIGINS`）拒绝启动，是因为它们**无法自动修正** 
 需所有者决定：接上还是删掉（待决清单第 4 条已扩展为这 7 张；
 `dedup_keys` 已于 2026-11-09 接上身份别名解析，不再是待决项）。
 本轮只做实测与记录，**没有删任何表** —— 删表是不可逆操作，
-而且其中几张（如 `prompt_versions`）看得出是为未来功能预留的。
+而且其中几张看得出是为未来功能预留的（`prompt_versions` 已于 2026-12-08 接上）。
 
 另注：`SEED_ON_STARTUP` 与 `SEED_DATA_PATH` **全仓 0 处读取**
 （启动灌种子靠手动跑 `python scripts/seed.py`）。

@@ -415,6 +415,73 @@ class TestActionQueueReconcileAPI:
         assert cmp_ok["after"]["next_step_count"] == 9
         assert "今日行动同口径前后批次对比报告" in res_ok.json()["data"]["markdown"]
 
+    def test_reconcile_live_reads_db_with_user_scope_and_admin_all_users(self, client, monkeypatch):
+        from datetime import UTC, datetime, timedelta
+
+        from app.config import settings
+
+        _insert_project("live-p1", name="LiveP1", score=88, label="FARM")
+        rec_ts = (datetime.now(UTC) - timedelta(days=2)).isoformat()
+        with get_connection() as conn:
+            conn.execute(
+                """
+                INSERT INTO action_queue_recommendations (
+                    batch_id, user_id, project_id, project_name, task_id, task_title,
+                    category, stage, project_source, evidence_snapshot, recommended_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?), (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    "b-live-1",
+                    "default",
+                    "live-p1",
+                    "LiveP1",
+                    "task-a",
+                    "Task A",
+                    "official",
+                    "testnet",
+                    "defillama",
+                    '{"site_alive": true, "site_http_status": 200}',
+                    rec_ts,
+                    "b-live-2",
+                    "other-user",
+                    "live-p1",
+                    "LiveP1",
+                    "task-b",
+                    "Task B",
+                    "official",
+                    "testnet",
+                    "rootdata",
+                    '{"site_alive": true, "site_http_status": 200}',
+                    rec_ts,
+                ),
+            )
+            conn.commit()
+
+        res = client.get("/api/v1/action-queue/reconcile/live?window_days=7&include_markdown=true")
+        assert res.status_code == 200
+        body = res.json()["data"]
+        assert body["report"]["diagnostics"]["input_mode"] == "live_db_ro"
+        assert body["report"]["total_recommendations"] == 1
+        assert "今日行动同批真实推荐对账报告" in body["markdown"]
+
+        # With API key enabled: anonymous token cannot call all_users=true; admin key can
+        monkeypatch.setattr(settings, "api_key", "live-reconcile-admin-key")
+        anon_token = client.post("/api/v1/auth/anonymous").json()["access_token"]
+        forbidden = client.get(
+            "/api/v1/action-queue/reconcile/live?all_users=true",
+            headers={"Authorization": f"Bearer {anon_token}"},
+        )
+        assert forbidden.status_code == 403
+        assert forbidden.json()["error"]["code"] == "ADMIN_REQUIRED"
+
+        admin_res = client.get(
+            "/api/v1/action-queue/reconcile/live?all_users=true&window_days=7",
+            headers={"X-API-Key": "live-reconcile-admin-key"},
+        )
+        assert admin_res.status_code == 200
+        assert admin_res.json()["data"]["report"]["total_recommendations"] == 2
+        assert admin_res.json()["data"]["report"]["diagnostics"]["scoped_user_id"] == "all"
+
 
 class TestPendingReview:
     def test_lists_farm_and_watch_only(self, client):

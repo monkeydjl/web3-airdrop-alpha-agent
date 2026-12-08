@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ChangeEvent } from 'react';
-import { ChevronDown, ChevronUp, Copy, Check, FileUp, Play, AlertTriangle } from 'lucide-react';
+import { ChevronDown, ChevronUp, Copy, Check, Database, FileUp, Play, AlertTriangle } from 'lucide-react';
 import { apiFetch } from '@/lib/api';
 
 type BreakpointKind = 'entry_expired' | 'backfill_broken';
@@ -74,6 +74,7 @@ interface ReconciliationReport {
     top_concentration_ratio: number | null;
     lead_over_second: number;
   };
+  diagnostics?: Record<string, unknown>;
   items: ReconciledItem[];
 }
 
@@ -444,6 +445,22 @@ export function ActionReconciliationPanel() {
     }
   };
 
+  const runLiveReconcile = async (windowDays: 7 | 30) => {
+    setSingleError('');
+    setSingleLoading(true);
+    try {
+      const data = await apiFetch<SingleReconcileData>(
+        `/action-queue/reconcile/live?window_days=${windowDays}&observation_days=7&min_comparable_samples=2&include_markdown=true`,
+      );
+      setSingleResult(data);
+    } catch (err: unknown) {
+      setSingleResult(null);
+      setSingleError(err instanceof Error ? err.message : '读取本库真实批次对账失败');
+    } finally {
+      setSingleLoading(false);
+    }
+  };
+
   const runCompare = async () => {
     setCompareError('');
     let beforeObj: Record<string, unknown>;
@@ -621,12 +638,29 @@ export function ActionReconciliationPanel() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={runSingle}
+                  onClick={() => runLiveReconcile(7)}
                   disabled={singleLoading}
                   className="btn-primary !py-1.5 text-xs"
                 >
+                  <Database className="mr-1 inline h-3.5 w-3.5" />
+                  {singleLoading ? '读取中…' : '读取本库近 7 天真实批次'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => runLiveReconcile(30)}
+                  disabled={singleLoading}
+                  className="btn-secondary !py-1.5 text-xs"
+                >
+                  近 30 天本库批次
+                </button>
+                <button
+                  type="button"
+                  onClick={runSingle}
+                  disabled={singleLoading}
+                  className="btn-secondary !py-1.5 text-xs"
+                >
                   <Play className="mr-1 inline h-3.5 w-3.5" />
-                  {singleLoading ? '对账计算中…' : '运行只读对账'}
+                  {singleLoading ? '对账计算中…' : '运行上方 JSON 对账'}
                 </button>
                 {singleResult?.markdown && (
                   <button
@@ -665,11 +699,18 @@ export function ActionReconciliationPanel() {
                       report.decision.selected_breakpoint ? 'emerald' : 'amber',
                     )}`}
                   >
-                    <div className="font-semibold">
-                      断点结论：
-                      {report.decision.selected_breakpoint
-                        ? BREAKPOINT_ZH[report.decision.selected_breakpoint] ?? report.decision.selected_breakpoint
-                        : '暂不改动（未选定单一修复点）'}
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                      <span>
+                        断点结论：
+                        {report.decision.selected_breakpoint
+                          ? BREAKPOINT_ZH[report.decision.selected_breakpoint] ?? report.decision.selected_breakpoint
+                          : '暂不改动（未选定单一修复点）'}
+                      </span>
+                      {report.diagnostics?.input_mode === 'live_db_ro' && (
+                        <span className="rounded bg-black/10 px-1.5 py-0.5 font-mono text-[10px] dark:bg-white/10">
+                          数据源：本库只读直连 (live_db_ro)
+                        </span>
+                      )}
                     </div>
                     <p className="mt-1">
                       {DECISION_REASON_ZH[report.decision.decision_reason] ?? report.decision.decision_reason}

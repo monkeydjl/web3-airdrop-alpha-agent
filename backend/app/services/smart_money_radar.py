@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import structlog
@@ -38,16 +39,49 @@ TRACKED_WHALE_PROFILES: list[dict[str, Any]] = [
 ]
 
 
-def get_smart_money_and_social_feed() -> dict[str, Any]:
-    """返回聪明钱监控目标清单与基于真实评分的项目热度榜.
+def _query_signal_velocity(conn: Any) -> dict[str, float]:
+    """基于 project_signals 统计各项目近 24h 相对前 6 日日均信号的真实环比增速（%）。"""
+    now = datetime.now(UTC)
+    cutoff_24h = (now - timedelta(days=1)).strftime("%Y-%m-%d %H:%M:%S")
+    cutoff_7d = (now - timedelta(days=7)).strftime("%Y-%m-%d %H:%M:%S")
 
-    老版本在此返回编造的巨鲸动态与假增速，已按诚实口径清理：
-    动态为空、增速不编造，榜单排序使用真实的项目综合评分。
+    rows = conn.execute(
+        """
+        SELECT
+            project_id,
+            SUM(CASE WHEN captured_at >= ? THEN 1 ELSE 0 END) AS cnt_24h,
+            SUM(CASE WHEN captured_at >= ? AND captured_at < ? THEN 1 ELSE 0 END) AS cnt_prev_6d
+        FROM project_signals
+        WHERE captured_at >= ? AND project_id IS NOT NULL
+        GROUP BY project_id
+        """,
+        (cutoff_24h, cutoff_7d, cutoff_24h, cutoff_7d),
+    ).fetchall()
+
+    growth_by_pid: dict[str, float] = {}
+    for row in rows:
+        item = dict_from_row(row)
+        pid = str(item.get("project_id") or "").strip()
+        cnt_prev_6d = int(item.get("cnt_prev_6d") or 0)
+        cnt_24h = int(item.get("cnt_24h") or 0)
+        if pid and cnt_prev_6d > 0:
+            daily_avg_6d = cnt_prev_6d / 6.0
+            growth_pct = round(((cnt_24h - daily_avg_6d) / daily_avg_6d) * 100.0, 1)
+            growth_by_pid[pid] = growth_pct
+    return growth_by_pid
+
+
+def get_smart_money_and_social_feed() -> dict[str, Any]:
+    """返回聪明钱监控目标清单与基于真实信号增速/综合评分的项目热度榜.
+
+    - 巨鲸动态恒为空列表（不暴露管理员私有 watched_wallets，也不编造链上动作）。
+    - 当库内 project_signals 存在前 6 日基线样本时，计算真实 24h/6d 信号环比增速；
+      否则严格保持 ``social_velocity_growth_pct=None``，退回 ``score DESC`` 排序。
     """
-    # 1. 巨鲸动态：无真实数据源，如实为空（占位形态待接入后填充）
+    # 1. 巨鲸动态：无真实公开链上事件流数据源，如实为空
     activities: list[dict[str, Any]] = []
 
-    # 2. 热度榜：真实高分项目（评分是真实计算），但不编造社交增速
+    # 2. 热度榜：真实高分项目 + 真实 project_signals 增速（有基线才算，无基线不编造）
     with connection_scope() as conn:
         rows = conn.execute(
             """
@@ -58,9 +92,13 @@ def get_smart_money_and_social_feed() -> dict[str, Any]:
             """
         ).fetchall()
         projects = [dict_from_row(r) for r in rows]
+        velocity_map = _query_signal_velocity(conn)
+
+    has_real_velocity = any(p["id"] in velocity_map for p in projects)
 
     social_spikes = []
     for p in projects:
+        growth_pct = velocity_map.get(p["id"])
         social_spikes.append(
             {
                 "project_id": p["id"],
@@ -68,12 +106,20 @@ def get_smart_money_and_social_feed() -> dict[str, Any]:
                 "sector": p.get("sector") or "Web3",
                 "score": p.get("score"),
                 "label": p.get("label"),
-                # 社交增速需要真实社交数据源；接入前如实为 None，不编数
-                "social_velocity_growth_pct": None,
-                # 榜单排序依据 = 项目综合评分（真实数据）
-                "velocity_rank_basis": "project_score",
+                "social_velocity_growth_pct": growth_pct,
+                "velocity_rank_basis": "project_signals_24h_vs_6d" if growth_pct is not None else "project_score",
                 "primary_narrative": None,
             }
+        )
+
+    if has_real_velocity:
+        social_spikes.sort(
+            key=lambda s: (
+                1 if s["social_velocity_growth_pct"] is not None else 0,
+                float(s["social_velocity_growth_pct"] or 0.0),
+                float(s.get("score") or 0.0),
+            ),
+            reverse=True,
         )
 
     return {
@@ -82,4 +128,5 @@ def get_smart_money_and_social_feed() -> dict[str, Any]:
         "tracked_whales": TRACKED_WHALE_PROFILES,
         "social_velocity_spikes": social_spikes,
         "tracked_whales_count": len(TRACKED_WHALE_PROFILES),
+        "has_real_velocity": has_real_velocity,
     }

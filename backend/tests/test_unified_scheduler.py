@@ -531,8 +531,13 @@ def test_run_archive_prunes_retention_tables(monkeypatch, tmp_path):
         calls.append("snapshots")
         return 5
 
+    def fake_recs(self, conn, retention_days=None):
+        calls.append("action_recs")
+        return 7
+
     monkeypatch.setattr("app.archive.RawDataArchiver.prune_audit_logs", fake_audit)
     monkeypatch.setattr("app.archive.RawDataArchiver.prune_opportunity_economic_snapshots", fake_snapshots)
+    monkeypatch.setattr("app.archive.RawDataArchiver.prune_action_queue_recommendations", fake_recs)
 
     logged: dict[str, dict] = {}
     sched = UnifiedScheduler(_make_fake_registry())
@@ -548,10 +553,11 @@ def test_run_archive_prunes_retention_tables(monkeypatch, tmp_path):
 
     sched._run_archive()
 
-    assert calls == ["audit", "snapshots"]
+    assert calls == ["audit", "snapshots", "action_recs"]
     assert logged["unified_scheduler.retention_prune_completed"] == {
         "audit_logs_pruned": 3,
         "economic_snapshots_pruned": 5,
+        "action_recommendations_pruned": 7,
     }
 
 

@@ -27,7 +27,7 @@ from app.llm.client import LLMResult, llm_chat, llm_chat_simple
 @pytest.fixture
 def db_conn():
     """In-memory SQLite with schema."""
-    conn = sqlite3.connect(":memory:")
+    conn = sqlite3.connect(":memory:", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     init_db(conn)
     yield conn
@@ -251,3 +251,116 @@ def _make_test_agent() -> BaseAgent:
             return state
 
     return TestAgent()
+
+
+class TestOpsPromptVersionEndpointsAndAIBrief:
+    """管理员 /api/v1/ops/prompts 端点与 AI 简报生效版本联动回归。"""
+
+    def test_ops_prompts_crud_and_admin_guard(self, db_conn, monkeypatch):
+        from fastapi.testclient import TestClient
+
+        from app.config import settings
+        from app.main import create_app
+
+        admin_key = "prompt-ops-admin-key"
+        monkeypatch.setattr(settings, "api_key", admin_key)
+        app = create_app()
+        app.state.db_override = db_conn
+
+        with TestClient(app) as client:
+            anon_token = client.post("/api/v1/auth/anonymous").json()["access_token"]
+            assert (
+                client.get("/api/v1/ops/prompts", headers={"Authorization": f"Bearer {anon_token}"}).status_code == 403
+            )
+
+            # Create v1 as default
+            r1 = client.post(
+                "/api/v1/ops/prompts",
+                headers={"X-API-Key": admin_key},
+                json={
+                    "agent_name": "ai_brief",
+                    "prompt_key": "brief",
+                    "version": "v1.0",
+                    "content": "你是严谨的链上空投研究员，仅依据事实输出结论。",
+                    "is_default": True,
+                },
+            )
+            assert r1.status_code == 201
+            p1 = r1.json()["data"]
+            assert p1["is_default"] is True
+
+            # Duplicate version -> 409
+            dup = client.post(
+                "/api/v1/ops/prompts",
+                headers={"X-API-Key": admin_key},
+                json={
+                    "agent_name": "ai_brief",
+                    "prompt_key": "brief",
+                    "version": "v1.0",
+                    "content": "duplicate content longer than 10 chars",
+                    "is_default": False,
+                },
+            )
+            assert dup.status_code == 409
+
+            # Create v2 inactive, then activate it
+            r2 = client.post(
+                "/api/v1/ops/prompts",
+                headers={"X-API-Key": admin_key},
+                json={
+                    "agent_name": "ai_brief",
+                    "prompt_key": "brief",
+                    "version": "v2.0",
+                    "content": "你是简洁的空投分析师，给出三段式可执行建议。",
+                    "is_default": False,
+                },
+            )
+            assert r2.status_code == 201
+            p2_id = r2.json()["data"]["id"]
+
+            act = client.post(f"/api/v1/ops/prompts/{p2_id}/activate", headers={"X-API-Key": admin_key})
+            assert act.status_code == 200
+            assert act.json()["data"]["is_default"] is True
+
+            # Unknown id -> 404
+            assert (
+                client.post("/api/v1/ops/prompts/999999/activate", headers={"X-API-Key": admin_key}).status_code == 404
+            )
+
+            listed = client.get("/api/v1/ops/prompts?agent_name=ai_brief", headers={"X-API-Key": admin_key})
+            assert listed.status_code == 200
+            items = {it["version"]: it["is_default"] for it in listed.json()["data"]["items"]}
+            assert items == {"v1.0": False, "v2.0": True}
+
+    @pytest.mark.asyncio
+    async def test_ai_brief_uses_active_prompt_version(self, db_conn, monkeypatch):
+        from app.config import settings
+        from app.repositories.v2 import PromptVersionsRepository
+        from app.services.ai_brief import try_llm_brief
+
+        repo = PromptVersionsRepository(db_conn)
+        repo.insert(
+            agent_name="ai_brief",
+            prompt_key="brief",
+            version="v2.5",
+            content="自定义空投分析角色指令：仅输出客观证据。",
+            created_by="admin",
+            is_default=True,
+        )
+
+        captured: dict[str, object] = {}
+
+        async def fake_llm_chat(**kwargs):
+            captured.update(kwargs)
+            return LLMResult(text="测试简报正文", provider_used="p1", model_used="m1")
+
+        monkeypatch.setattr(type(settings), "is_llm_enabled", property(lambda _self: True))
+        with _patch_scope(db_conn), patch("app.llm.client.llm_chat", side_effect=fake_llm_chat):
+            text, degraded = await try_llm_brief({"name": "DemoProj"}, {"bullets": []})
+
+        assert text == "测试简报正文"
+        assert degraded is None
+        assert captured["prompt_version"] == "ai_brief/brief@v2.5"
+        messages = captured["messages"]
+        assert isinstance(messages, list)
+        assert messages[0]["content"] == "自定义空投分析角色指令：仅输出客观证据。"

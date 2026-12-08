@@ -8,6 +8,21 @@
 
 ## [Unreleased]
 
+### Added & Fixed — Phase 6 本库实时对账与保留期清理、实测 UI 联动、扩展服务去安慰分及 `prompt_versions` 激活（2026-12-08）
+
+- **本库只读实时对账与留痕表 90 天保留期清理**：
+  - `services/action_reconciliation.py`、`routers/v1/action_queue.py` & `frontend-next/components/ActionReconciliationPanel.tsx`：新增 `reconcile_from_connection()` 与只读端点 `GET /api/v1/action-queue/reconcile/live`（支持 `window_days` / `observation_days`、默认当前用户隔离、管理员可聚合 `all_users=true`），前端复盘页新增一键「读取本库近 7 天真实批次」与「近 30 天本库批次」按钮及 `live_db_ro` 来源标牌。
+  - `archive.py` & `scheduler.py`：为 `action_queue_recommendations` 新增 `prune_action_queue_recommendations(retention_days=90)` 并接入 `UnifiedScheduler._run_archive()` 保留期清理事务。
+- **前端真实/模拟状态 UI 对齐**：
+  - `frontend-next/components/SimulatedDataBadge.tsx`：修复 `dataQuality.quality === 'real'` 时因传入 fallback `note` 仍误显「模拟数据」角标的缺陷，并新增 `RealDataBadge` 实测角标组件。
+  - `AirdropCalendarPanel.tsx` & `IdentityPassportModal.tsx`：空投日历支持「仅看真实节点」筛选（联动 `/calendar/events?real_only=true` 与 `.ics` 导出）及逐卡片 `真实节点` / `演示推演` 标牌；人机身份面板新增链下 OAuth/ZK 戳记多选声明（`declared_stamps`）与 4 源链上实测核验明细条（ENS / Linea POH / Snapshot / Safe）。
+- **扩展服务真实数据源升级与去安慰分**：
+  - `services/bridge_liquidity_radar.py` & `routers/v1/bridge_liquidity.py`：接入免 Key DefiLlama Coins 实时价格与协议 TVL 接口（`across` / `stargate` / `hop-protocol`，180 秒缓存），实时成功标 `real`、离线回退标 `simulated`。
+  - `services/smart_money_radar.py` & `routers/v1/smart_money.py`：当 `project_signals` 存在前 6 日基线样本时计算近 24h 真实信号环比增速（`project_signals_24h_vs_6d`，`mark_real`）；无基线时严格保持 `None` 与 `project_score` 排序，巨鲸动态恒为空列表。
+  - `services/project_comparison.py` & `ProjectComparisonModal.tsx`：修复 8 维对比键映射以读取 Scorer v1.2 真实子分与 `team_json`/`risk_json`/`meta.signals`，移除 `60~80` 硬编码安慰分与前端 `|| 50` 雷达兜底，未采集维度诚实标 `0` 并展示 `missing_dimensions`。
+- **激活 `prompt_versions` 表（死表 5 → 4）与文档门禁同步**：
+  - `repositories/v2.py`、`services/ai_brief.py` & `routers/v1/ops.py`：新增管理员端点 `GET/POST /api/v1/ops/prompts` 与 `POST /api/v1/ops/prompts/{prompt_id}/activate`，AI 简报生成优先读取 `ai_brief/brief` 生效角色指令并透传版本号；同步更新 `docs/OPERATIONS.md`（4 张死表）、`docs/API_SPEC.md`（93 个写端点 / 21 个管理员专用）与 `docs/OBSERVABILITY.md`（436 事件 / 89 命名空间）。最新全栈基线：后端 **4330 passed / 26 skipped / 0 failed**，前端 **132 passed（45 suites）** + `next build` 全绿。
+
 ### Added — 今日行动同批真实推荐只读对账、断点选择与同口径复测（2026-12-08）
 
 - **真实推荐留痕与只读对账引擎**：

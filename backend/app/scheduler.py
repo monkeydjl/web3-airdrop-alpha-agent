@@ -406,17 +406,18 @@ class UnifiedScheduler:
             except Exception as e:
                 self._logger.error("unified_scheduler.archive_failed", error=str(e), exc_info=True)
 
-            # audit_logs / opportunity_economic_snapshots 的保留期清理。此前这两个
-            # prune 方法只有测试在调，两张表只进不出。单独一个事务：它们失败不该
-            # 回滚上面已提交的归档，反之归档失败也不该挡住这里。
+            # audit_logs / opportunity_economic_snapshots / action_queue_recommendations 的保留期清理。
+            # 单独一个事务：它们失败不该回滚上面已提交的归档，反之归档失败也不该挡住这里。
             try:
                 audit_pruned = archiver.prune_audit_logs(conn)
                 snapshots_pruned = archiver.prune_opportunity_economic_snapshots(conn)
+                recs_pruned = archiver.prune_action_queue_recommendations(conn)
                 conn.commit()
                 self._logger.info(
                     "unified_scheduler.retention_prune_completed",
                     audit_logs_pruned=audit_pruned,
                     economic_snapshots_pruned=snapshots_pruned,
+                    action_recommendations_pruned=recs_pruned,
                 )
             except Exception as e:
                 conn.rollback()
