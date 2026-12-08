@@ -69,12 +69,12 @@
 
 ### 2.1 写操作的鉴权分布（实测，2026-11-13 随 bot/test-send 收紧更新）
 
-全仓共 **91 个**写端点（POST/PUT/PATCH/DELETE），当前分布：
+全仓共 **93 个**写端点（POST/PUT/PATCH/DELETE），当前分布：
 
 <!-- write-auth-split:begin -->
 | 归属 | 数量 |
 | --- | --- |
-| 管理员专用 | 19 |
+| 管理员专用 | 21 |
 | 无鉴权（公开） | 5 |
 | 匿名 token 可调 | 67 |
 <!-- write-auth-split:end -->
@@ -187,6 +187,7 @@
 | GET | `/api/v1/action-queue` | v1 | V2（已实现） | 今日行动队列 |
 | POST | `/api/v1/action-queue/reconcile` | v1 | 对账复测（2026-12-08） | 只读同批真实推荐对账与断点选择（纯计算，不写库不改分） |
 | POST | `/api/v1/action-queue/reconcile/compare` | v1 | 对账复测（2026-12-08） | 只读两批同口径复测对比（纯计算，不写库不改分） |
+| GET | `/api/v1/action-queue/reconcile/live` | v1 | 对账复测（2026-12-08） | 直接只读本库真实推荐批次对账（默认当前用户作用域，`all_users=true` 仅管理员） |
 | GET / POST | `/api/v1/interactions` | v1 | V2（已实现） | 参与记录列表 / 新建 |
 | GET | `/api/v1/interactions/summary` | v1 | V2（已实现） | 参与记录聚合（成本/收益/命中率） |
 | PATCH / DELETE | `/api/v1/interactions/{interaction_id}` | v1 | V2（已实现） | 更新 / 删除单条参与记录 |
@@ -259,6 +260,9 @@
 | POST | `/api/v1/ops/sync-funding` | v1 | 运维增强（2026-09-21） | 批量同步全库 DefiLlama 免费融资数据（管理员专用） |
 | POST | `/api/v1/ops/audit-viability` | v1 | 运维增强（2026-09-21） | 全库存活率与跑道硬检验批量审计（管理员专用） |
 | GET | `/api/v1/ops/audit-logs` | v1 | 安全审计（2026-11-26） | 查询管理员写操作安全审计日志（已脱敏，管理员专用） |
+| GET | `/api/v1/ops/prompts` | v1 | Prompt 版本（2026-12-08） | 列出 LLM 角色指令版本（管理员专用） |
+| POST | `/api/v1/ops/prompts` | v1 | Prompt 版本（2026-12-08） | 新增角色指令版本，可立即设为生效版本（管理员专用） |
+| POST | `/api/v1/ops/prompts/{prompt_id}/activate` | v1 | Prompt 版本（2026-12-08） | 激活指定角色指令版本（管理员专用） |
 | GET | `/api/v1/onchain/chains` | v1 | 零成本增强（2026-09-21） | 支持的免 Key 公共 RPC 链列表 |
 | POST | `/api/v1/onchain/verify` | v1 | 零成本增强（2026-09-21） | 免 Key 公共 RPC 探测合约存活性 |
 | GET | `/api/v1/faucets` | v1 | 零成本增强（2026-09-21） | 测试网水龙头列表与 24h 冷却状态 |

@@ -9,6 +9,8 @@
 >
 > **2026-11-20 工程审计三阶段（Phase 1–3）增量**：已完成全部 P0（6 项 + ADR-015 单调性）、P1（10 项）与 P2（6 组）修复，详见 `CHANGELOG.md`「2026-11-20」条目。
 >
+> **2026-12-08 Phase 6 全栈推进增量**：落地本库只读实时对账 `GET /api/v1/action-queue/reconcile/live` 与复盘页一键按钮、`action_queue_recommendations` 90 天保留期自动清理；修复 `SimulatedDataBadge` 真实数据误显并升级日历/身份/跨链桥/聪明钱前端实测 UI；接入 DefiLlama 实时价格与协议 TVL、`project_signals` 24h/6d 真实信号增速、修复 8 维对比 Scorer v1.2 映射并去安慰分；激活 `prompt_versions` 表（`/api/v1/ops/prompts*` + `ai_brief` 联动，死表 5 → 4）并同步 `OPERATIONS.md` / `API_SPEC.md` / `OBSERVABILITY.md`。最新基线：后端 **4330 passed / 26 skipped / 0 failed**，前端 **132 passed（45 suites）** + `next build` 全绿。
+>
 > **2026-12-08 今日行动同批真实推荐对账与复测增量**：落地迁移 `0017_action_queue_recommendations`（SQLite/PG 双后端）、只读对账与断点选择引擎 `services/action_reconciliation.py`、`POST /api/v1/action-queue/reconcile` 与 `/reconcile/compare` 接口、只读 CLI `scripts/reconcile_action_queue.py` 以及复盘页内嵌面板 `ActionReconciliationPanel.tsx`，同步对齐 `OPERATIONS.md`（17 迁移）、`API_SPEC.md`（91 写端点）与 `minimatch >= 11.0.10` 依赖修复。
 >
 > **2026-11-27 Phase 5 增量**：在 `/ops` 运维台补齐管理员安全审计日志交互检索面板与全量后台调度器配置视图；将 `identity_passport_radar.py`（ENS 反向记录 + Linea POH + Snapshot 治理投票 + 多链多签字节码 + 用户显式声明）与 `airdrop_calendar.py`（`projects.meta` 真实里程碑抽取 + `?real_only=true`）升级为真实数据驱动；同步锁定 `next@^16.4.6`（`npm audit` 0 漏洞）。

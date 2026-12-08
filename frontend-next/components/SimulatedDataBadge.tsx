@@ -23,6 +23,10 @@ export function isSimulated(dq?: DataQualityMeta | null): boolean {
   return dq?.quality === 'simulated';
 }
 
+export function isRealData(dq?: DataQualityMeta | null): boolean {
+  return dq?.quality === 'real';
+}
+
 export function SimulatedDataBadge({
   dataQuality,
   note,
@@ -32,6 +36,7 @@ export function SimulatedDataBadge({
   note?: string;
   className?: string;
 }) {
+  if (isRealData(dataQuality)) return null;
   if (!isSimulated(dataQuality) && !note) return null;
 
   const tip = note || dataQuality?.note || '本数据为演示/启发式生成，非实时数据。';
@@ -43,6 +48,32 @@ export function SimulatedDataBadge({
     >
       <span aria-hidden>⚠️</span>
       <span>模拟数据</span>
+    </span>
+  );
+}
+
+export function RealDataBadge({
+  dataQuality,
+  label = '真实数据',
+  note,
+  className = '',
+}: {
+  dataQuality?: DataQualityMeta | null;
+  label?: string;
+  note?: string;
+  className?: string;
+}) {
+  if (!isRealData(dataQuality)) return null;
+
+  const tip = note || dataQuality?.note || '来自真实库内数据或实时链上/行情接口查询。';
+
+  return (
+    <span
+      title={tip}
+      className={`inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 ${className}`}
+    >
+      <span aria-hidden>✓</span>
+      <span>{label}</span>
     </span>
   );
 }

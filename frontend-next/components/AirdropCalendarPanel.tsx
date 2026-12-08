@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetchEnvelope } from '@/lib/api';
 import { StatCard } from './ui';
-import { SimulatedDataBadge } from '@/components/SimulatedDataBadge';
+import { RealDataBadge, SimulatedDataBadge, type DataQualityMeta } from '@/components/SimulatedDataBadge';
 
 export interface CalendarEvent {
   id: string;
@@ -20,6 +20,7 @@ export interface CalendarEvent {
   hours_remaining: number;
   days_remaining: number;
   urgency: 'urgent' | 'soon' | 'normal';
+  is_simulated?: boolean;
 }
 
 const TYPE_TAGS: Record<string, { bg: string; text: string; border: string }> = {
@@ -33,26 +34,44 @@ export function AirdropCalendarPanel() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState<string>('all');
+  const [realOnly, setRealOnly] = useState(false);
+  const [realCount, setRealCount] = useState(0);
+  const [simulatedCount, setSimulatedCount] = useState(0);
+  const [dataQuality, setDataQuality] = useState<DataQualityMeta | null>(null);
 
-  const fetchEvents = async () => {
+  const fetchEvents = useCallback(async (onlyReal: boolean = realOnly) => {
     setLoading(true);
     try {
-      const res = await apiFetchEnvelope<{ ok: boolean; data: { events: CalendarEvent[]; total: number } }>(
-        '/calendar/events',
-      );
+      const path = onlyReal ? '/calendar/events?real_only=true' : '/calendar/events';
+      const res = await apiFetchEnvelope<{
+        ok: boolean;
+        data_quality?: DataQualityMeta;
+        data: {
+          events: CalendarEvent[];
+          total: number;
+          real_count?: number;
+          simulated_count?: number;
+        };
+      }>(path);
       if (res?.data?.events) {
-        setEvents(res.data.events);
+        const list = res.data.events;
+        setEvents(list);
+        setRealCount(res.data.real_count ?? list.filter((e) => e.is_simulated === false).length);
+        setSimulatedCount(res.data.simulated_count ?? list.filter((e) => e.is_simulated !== false).length);
+      }
+      if (res?.data_quality) {
+        setDataQuality(res.data_quality);
       }
     } catch {
       // 捕获异常
     } finally {
       setLoading(false);
     }
-  };
+  }, [realOnly]);
 
   useEffect(() => {
-    fetchEvents();
-  }, []);
+    fetchEvents(realOnly);
+  }, [fetchEvents, realOnly]);
 
   const urgentCount = events.filter((e) => e.urgency === 'urgent').length;
   const soonCount = events.filter((e) => e.urgency === 'soon').length;
@@ -63,7 +82,7 @@ export function AirdropCalendarPanel() {
   }, [events, filterType]);
 
   const handleExportIcs = () => {
-    window.open('/api/v1/calendar/export.ics', '_blank');
+    window.open(realOnly ? '/api/v1/calendar/export.ics?real_only=true' : '/api/v1/calendar/export.ics', '_blank');
   };
 
   return (
@@ -74,7 +93,11 @@ export function AirdropCalendarPanel() {
           <span>📅</span>
           <span>空投里程碑日历</span>
         </h2>
-        <SimulatedDataBadge note="里程碑日期由「当前日期 + 固定偏移」滚动生成维持倒计时展示，并非经核实的真实快照/TGE 时间；导出到日历前请自行核实。" />
+        <RealDataBadge dataQuality={dataQuality} label="真实项目节点" />
+        <SimulatedDataBadge
+          dataQuality={dataQuality}
+          note="含确定性滚动演示节点，可点击右侧「仅看真实节点」屏蔽模拟时间。"
+        />
       </div>
       <div className="stat-grid">
         <StatCard label="总里程碑事件" value={events.length} accent="brand" hint="全库已收录时间节点" />
@@ -121,14 +144,27 @@ export function AirdropCalendarPanel() {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={fetchEvents}
-          disabled={loading}
-          className="text-xs text-brand-400 hover:text-brand-300 disabled:opacity-50"
-        >
-          {loading ? '加载中...' : '刷新日程 ⟳'}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setRealOnly((prev) => !prev)}
+            className={`px-3 py-1 rounded-xl text-xs font-medium border transition ${
+              realOnly
+                ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
+                : 'border-line bg-surface-2 text-ink-muted hover:text-ink'
+            }`}
+          >
+            {realOnly ? '✓ 仅看真实节点' : `仅看真实节点 (真实 ${realCount} / 推演 ${simulatedCount})`}
+          </button>
+          <button
+            type="button"
+            onClick={() => fetchEvents(realOnly)}
+            disabled={loading}
+            className="text-xs text-brand-400 hover:text-brand-300 disabled:opacity-50"
+          >
+            {loading ? '加载中...' : '刷新日程 ⟳'}
+          </button>
+        </div>
       </div>
 
       {/* 紧急提醒横幅（如果有 48h 紧急事件） */}
@@ -164,6 +200,15 @@ export function AirdropCalendarPanel() {
                     {item.event_type_zh}
                   </span>
                   <span className="text-sm font-bold text-ink">{item.title}</span>
+                  <span
+                    className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${
+                      item.is_simulated === false
+                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
+                        : 'border-amber-500/30 bg-amber-500/10 text-amber-400'
+                    }`}
+                  >
+                    {item.is_simulated === false ? '真实节点' : '演示推演'}
+                  </span>
                   <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-surface-2 text-ink-muted border border-line">
                     {item.project_name} · {item.sector || 'Web3'}
                   </span>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { apiFetchEnvelope } from '@/lib/api';
-import { SimulatedDataBadge, type DataQualityMeta } from '@/components/SimulatedDataBadge';
+import { RealDataBadge, SimulatedDataBadge, type DataQualityMeta } from '@/components/SimulatedDataBadge';
 
 /**
  * 巨鲸动态（`smart_money_radar.py`）：无真实链上数据源前**恒为空列表**，
@@ -65,9 +65,10 @@ export function SmartMoneyRadarPanel() {
     <div className="dash-card p-5 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-3">
         <div>
-          <h2 className="text-sm font-bold text-ink flex items-center gap-2">
+          <h2 className="text-sm font-bold text-ink flex items-center gap-2 flex-wrap">
             <span>🌐</span>
             <span>聪明钱监控目标与项目热度榜</span>
+            <RealDataBadge dataQuality={data?.data_quality} label="信号增速实测" />
             <SimulatedDataBadge dataQuality={data?.data_quality} />
           </h2>
           <p className="text-xs text-ink-muted mt-0.5">

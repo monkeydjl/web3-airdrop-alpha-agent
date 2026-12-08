@@ -10,6 +10,7 @@ when OPENAI_API_KEY is configured (OpenAI-compatible base URL).
 
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import UTC, datetime
 from typing import Any
@@ -22,6 +23,30 @@ from app.repository import ProjectRepository
 logger = structlog.get_logger(__name__)
 
 BRIEF_CACHE_KEY = "ai_brief"
+
+# prompt_versions 表中 AI 简报的角色指令定位键（管理员经 /api/v1/ops/prompts 维护）
+BRIEF_PROMPT_AGENT = "ai_brief"
+BRIEF_PROMPT_KEY = "brief"
+_DEFAULT_BRIEF_PROMPT_VERSION = "ai_brief/builtin"
+
+
+def _load_active_brief_prompt() -> tuple[str | None, str | None]:
+    """读取管理员激活的 AI 简报角色指令；未配置或库不可用时返回 (None, None)。"""
+    try:
+        from app.db import connection_scope
+        from app.repositories.v2 import PromptVersionsRepository
+
+        with connection_scope() as conn:
+            row = PromptVersionsRepository(conn).get_default(BRIEF_PROMPT_AGENT, BRIEF_PROMPT_KEY)
+    except Exception:
+        return (None, None)
+    if not row:
+        return (None, None)
+    content = str(row.get("content") or "").strip()
+    if not content:
+        return (None, None)
+    return (content, f"{BRIEF_PROMPT_AGENT}/{BRIEF_PROMPT_KEY}@{row.get('version')}")
+
 
 LABEL_ZH = {
     "FARM": "重点参与",
@@ -378,7 +403,8 @@ async def try_llm_brief(project: dict[str, Any], rule_brief: dict[str, Any]) -> 
         "rule_brief_bullets": rule_brief.get("bullets"),
     }
 
-    system = (
+    custom_instruction, resolved_version = await asyncio.to_thread(_load_active_brief_prompt)
+    role_instruction = custom_instruction or (
         "你是 Web3 空投研究助手。根据系统给出的结构化评分因子，用简洁、专业的中文写项目解读。"
         "要求：1) 不要编造未提供的融资额/审计/具体任务；2) 结合叙事、团队、风险、代币结构解释为什么是"
         "重点参与/观察/忽略；3) 给出可执行的下一步（查什么、交互注意什么）；4) 3～5 短段，口语化但专业；"
@@ -387,7 +413,7 @@ async def try_llm_brief(project: dict[str, Any], rule_brief: dict[str, Any]) -> 
     user = f"请解读以下项目评分结果：\n```json\n{json.dumps(payload_ctx, ensure_ascii=False, indent=2)}\n```"
 
     messages = [
-        {"role": "system", "content": system},
+        {"role": "system", "content": role_instruction},
         {"role": "user", "content": user},
     ]
 
@@ -398,6 +424,7 @@ async def try_llm_brief(project: dict[str, Any], rule_brief: dict[str, Any]) -> 
             messages=messages,
             temperature=min(0.5, float(settings.llm_temperature) + 0.1),
             max_tokens=max(400, int(settings.llm_max_tokens)),
+            prompt_version=resolved_version or _DEFAULT_BRIEF_PROMPT_VERSION,
         )
         content = result.text
         if content and str(content).strip():

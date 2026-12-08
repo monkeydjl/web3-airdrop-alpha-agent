@@ -99,4 +99,14 @@ describe('调用方静态守卫', () => {
     }
     assert.deepEqual(offenders, [], `这些调用应改用 apiFetchEnvelope：\n${offenders.join('\n')}`);
   });
+
+  it('SimulatedDataBadge 收到 quality=real 时优先隐藏（不得被 fallback note 覆盖）', () => {
+    const badgeSrc = readFileSync(join(ROOT, '../components/SimulatedDataBadge.tsx'), 'utf8');
+    assert.match(badgeSrc, /export function isRealData\(/);
+    assert.match(badgeSrc, /export function RealDataBadge\(/);
+    const simFnIdx = badgeSrc.indexOf('export function SimulatedDataBadge');
+    const realGuardIdx = badgeSrc.indexOf('if (isRealData(dataQuality)) return null;', simFnIdx);
+    const noteGuardIdx = badgeSrc.indexOf('if (!isSimulated(dataQuality) && !note) return null;', simFnIdx);
+    assert.ok(realGuardIdx > simFnIdx && realGuardIdx < noteGuardIdx, 'isRealData 守卫必须在 note 回退之前');
+  });
 });

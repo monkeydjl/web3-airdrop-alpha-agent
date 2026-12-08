@@ -4,7 +4,7 @@ import { Modal } from '@/components/Modal';
 
 import { useEffect, useState } from 'react';
 import { apiFetchEnvelope } from '@/lib/api';
-import { SimulatedDataBadge, type DataQualityMeta } from '@/components/SimulatedDataBadge';
+import { RealDataBadge, SimulatedDataBadge, type DataQualityMeta } from '@/components/SimulatedDataBadge';
 
 interface BridgePool {
   bridge_id: string;
@@ -123,6 +123,7 @@ export default function BridgeLiquidityRadarModal({ isOpen, onClose }: BridgeLiq
             <div>
               <h3 className="text-lg font-bold text-ink flex items-center gap-2 flex-wrap">
                 <span>跨链桥流动性枯竭与脱锚风险雷达</span>
+                <RealDataBadge dataQuality={dataQuality} label="DefiLlama 实时行情与 TVL" />
                 <SimulatedDataBadge dataQuality={dataQuality} />
               </h3>
               <p className="text-xs text-ink-muted">

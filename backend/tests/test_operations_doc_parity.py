@@ -728,12 +728,12 @@ class TestDeadTableListIsComplete:
     """
 
     # 判据：0 行 + 除 repositories/ 外无写入方（2026-08-25 线上库实测；
-    # dedup_keys 于 2026-11-09 移出，audit_logs 于 2026-11-26 移出，见类文档）
+    # dedup_keys 于 2026-11-09 移出，audit_logs 于 2026-11-26 移出，
+    # prompt_versions 于 2026-12-08 移出，见类文档）
     _DEAD_TABLES = (
         "metrics",
         "llm_eval_changelog",
         "narratives",
-        "prompt_versions",
         "quarantine",
     )
     _REPO_FILES: ClassVar[frozenset[str]] = frozenset({"repositories/v2.py"})
@@ -829,6 +829,16 @@ class TestDeadTableListIsComplete:
         assert "safe_record_admin_audit" in main_src, "`main.py` 不再写入管理员审计日志，请同步 §12.14。"
         assert "AuditLogRepository" in service_src, "`audit_log.py` 不再使用 AuditLogRepository，请核对实现。"
         assert "/api/v1/ops/audit-logs" in _openapi_paths(), "OpenAPI 里找不到 `/api/v1/ops/audit-logs`。"
+
+    def test_prompt_versions_is_wired_to_admin_endpoints_and_ai_brief(self):
+        """`prompt_versions` 已于 2026-12-08 移出死表：管理端点写入 + AI 简报读取生效版本。"""
+        ops_src = (REPO_ROOT / "backend" / "app" / "routers" / "v1" / "ops.py").read_text(encoding="utf-8")
+        brief_src = (REPO_ROOT / "backend" / "app" / "services" / "ai_brief.py").read_text(encoding="utf-8")
+        assert "PromptVersionsRepository" in ops_src, "`ops.py` 不再管理 prompt_versions，请同步 §12.14。"
+        assert "PromptVersionsRepository" in brief_src, "`ai_brief.py` 不再读取 prompt_versions，请同步 §12.14。"
+        paths = _openapi_paths()
+        assert "/api/v1/ops/prompts" in paths, "OpenAPI 里找不到 `/api/v1/ops/prompts`。"
+        assert "/api/v1/ops/prompts/{prompt_id}/activate" in paths, "OpenAPI 里找不到 prompt 激活端点。"
 
 
 class TestMigrationCountIsCurrent:

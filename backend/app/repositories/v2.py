@@ -499,6 +499,23 @@ class PromptVersionsRepository:
         ).fetchall()
         return [dict_from_row(r) for r in rows]
 
+    def get_by_id(self, prompt_id: int) -> dict[str, Any] | None:
+        row = self.conn.execute("SELECT * FROM prompt_versions WHERE id = ?", (prompt_id,)).fetchone()
+        return dict_from_row(row) if row else None
+
+    def list_versions(self, *, agent_name: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+        if agent_name:
+            rows = self.conn.execute(
+                "SELECT * FROM prompt_versions WHERE agent_name = ? ORDER BY prompt_key ASC, id DESC LIMIT ?",
+                (agent_name, limit),
+            ).fetchall()
+        else:
+            rows = self.conn.execute(
+                "SELECT * FROM prompt_versions ORDER BY agent_name ASC, prompt_key ASC, id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict_from_row(r) for r in rows]
+
     def set_default(self, prompt_id: int) -> bool:
         row = self.conn.execute(
             "SELECT agent_name, prompt_key FROM prompt_versions WHERE id = ?",

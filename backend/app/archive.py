@@ -531,3 +531,15 @@ class RawDataArchiver:
         if not self.dry_run:
             conn.execute("DELETE FROM opportunity_economic_snapshots WHERE collected_at < ?", (cutoff,))
         return count
+
+    def prune_action_queue_recommendations(self, conn: DbConnection, retention_days: int | None = None) -> int:
+        """删除 action_queue_recommendations 中超过保留期的推荐留痕（默认 90 天）。"""
+        days = 90 if retention_days is None else retention_days
+        cutoff = self._cutoff_db_default(days)
+        cursor = conn.execute("SELECT COUNT(*) FROM action_queue_recommendations WHERE recommended_at < ?", (cutoff,))
+        count = int(scalar(cursor.fetchone()) or 0)
+        if count == 0:
+            return 0
+        if not self.dry_run:
+            conn.execute("DELETE FROM action_queue_recommendations WHERE recommended_at < ?", (cutoff,))
+        return count

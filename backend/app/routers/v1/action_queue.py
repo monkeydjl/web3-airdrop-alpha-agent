@@ -11,14 +11,15 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import UTC, datetime
-from typing import Any
+from datetime import UTC, datetime, timedelta
+from typing import Annotated, Any
 
 import structlog
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth import get_current_user, resolve_scoped_user_id
+from app.config import settings
 from app.db import connection_scope
 from app.repository import ProjectRepository
 from app.services.action_queue import build_action_queue
@@ -30,6 +31,7 @@ from app.services.action_reconciliation import (
     ReconciliationReport,
     compare_batches,
     reconcile_batch,
+    reconcile_from_connection,
     render_comparison_markdown,
     render_markdown_report,
 )
@@ -634,3 +636,96 @@ def compare_action_queue_batches(
     if payload.include_markdown:
         data["markdown"] = render_comparison_markdown(comparison)
     return ActionReconcileCompareResponse(data=data)
+
+
+def _parse_optional_utc_query(raw: str | None, field_name: str) -> datetime | None:
+    if raw is None or not str(raw).strip():
+        return None
+    missing: list[str] = []
+    parsed = _parse_api_ts(raw, field_name, missing)
+    if missing or parsed is None:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "INVALID_RECONCILIATION_CONFIG",
+                "message": missing[0] if missing else f"{field_name} 时间格式无效",
+            },
+        )
+    return parsed
+
+
+@router.get(
+    "/action-queue/reconcile/live",
+    response_model=ActionReconcileResponse,
+    summary="本库只读实时推荐批次对账",
+    description=(
+        "直接只读读取本系统数据库内的真实推荐留痕（action_queue_recommendations）、参与记录（interactions）、"
+        "主动跳过（project_skips）、用户反馈（feedback）与结算台账（roi_outcomes），生成同批真实对账报告。\n\n"
+        "严格只读：不写入数据库、不改动项目评分或标签；默认按当前用户作用域隔离，管理员可传 all_users=true 聚合全库。"
+    ),
+)
+def reconcile_action_queue_live(
+    req: Request,
+    window_days: int = Query(7, ge=1, le=90, description="回溯推荐窗口天数（未显式传 window_start/end 时生效）"),
+    window_start: str | None = Query(None, description="可选观察窗起点 ISO-8601 UTC"),
+    window_end: str | None = Query(None, description="可选观察窗终点 ISO-8601 UTC"),
+    observation_cutoff: str | None = Query(None, description="可选观察截止时间 ISO-8601 UTC（缺省为当前 UTC 时间）"),
+    observation_days: int = Query(7, ge=1, le=90, description="单条推荐固定观察期天数"),
+    dedup_scope: Annotated[DedupScope, Query(description="去重口径：window 或 day")] = "window",
+    min_comparable_samples: int = Query(10, ge=1, le=1000, description="最小可比推荐样本数门槛"),
+    user_id: str | None = Query(None, max_length=64, description="用户标识（仅管理员可指定他人，缺省当前作用域）"),
+    all_users: bool = Query(False, description="是否聚合全库所有用户批次（仅管理员或本机无鉴权模式可用）"),
+    include_markdown: bool = Query(True, description="是否附带 Markdown 报告文本"),
+) -> ActionReconcileResponse:
+    """Strictly read-only reconciliation directly against the live application database."""
+    current_user = get_current_user(req)
+    if all_users:
+        is_admin = current_user.get("role") == "admin"
+        is_mvp_auth_off = not (settings.api_key or "").strip() and current_user.get("auth_method") == "none"
+        if not (is_admin or is_mvp_auth_off):
+            raise HTTPException(
+                status_code=403,
+                detail={
+                    "code": "ADMIN_REQUIRED",
+                    "message": "全库跨用户批次对账仅限管理员调用",
+                },
+            )
+        scoped_uid: str | None = None
+    else:
+        scoped_uid = resolve_scoped_user_id(
+            current_user,
+            user_id,
+            default_user=DEFAULT_USER,
+            admin_default_to_self=False,
+        )
+
+    now_utc = datetime.now(UTC)
+    win_end = _parse_optional_utc_query(window_end, "window_end") or now_utc
+    win_start = _parse_optional_utc_query(window_start, "window_start") or (win_end - timedelta(days=window_days))
+    obs_cutoff = _parse_optional_utc_query(observation_cutoff, "observation_cutoff") or now_utc
+
+    try:
+        cfg = ReconciliationConfig(
+            window_start=win_start,
+            window_end=win_end,
+            observation_cutoff=obs_cutoff,
+            observation_days=observation_days,
+            dedup_scope=dedup_scope,
+            min_comparable_samples=min_comparable_samples,
+        )
+        override_conn = getattr(req.app.state, "db_override", None)
+        if override_conn is not None:
+            report = reconcile_from_connection(override_conn, config=cfg, user_id=scoped_uid)
+        else:
+            with connection_scope() as conn:
+                report = reconcile_from_connection(conn, config=cfg, user_id=scoped_uid)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "INVALID_RECONCILIATION_CONFIG", "message": str(exc)},
+        ) from exc
+
+    data: dict[str, Any] = {"report": report.to_dict()}
+    if include_markdown:
+        data["markdown"] = render_markdown_report(report)
+    return ActionReconcileResponse(data=data)
