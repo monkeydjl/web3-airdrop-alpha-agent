@@ -8,6 +8,13 @@
 
 ## [Unreleased]
 
+### Added — 今日行动同批真实推荐只读对账、断点选择与同口径复测（2026-12-08）
+
+- **真实推荐留痕与只读对账引擎**：
+  - `alembic/versions/0017_action_queue_recommendations.py`、`db.py` & `routers/v1/action_queue.py`：新增 `action_queue_recommendations` 追加留痕表（SQLite / PostgreSQL 双后端同步），在 `GET /api/v1/action-queue` 产出推荐时最佳努力记录当时真实活动证据快照，为同批对账提供可核对分母；`ActionQueue.tsx` 标记已做时写入 `[task_id]` 以便任务级精确关联。
+  - `services/action_reconciliation.py`、`routers/v1/action_queue.py` & `scripts/reconcile_action_queue.py`：实现只读同批对账（`POST /api/v1/action-queue/reconcile`）、单一可修复断点选择（最不利未知项翻转检验）与两批同口径复测对比（`POST /api/v1/action-queue/reconcile/compare`，拦截观察期未满、分母/绝对数量下降及来源/类别构成偏移）及只读 CLI。
+  - `frontend-next/components/ActionReconciliationPanel.tsx` & `app/review/page.tsx`：在复盘页内嵌只读对账与同口径复测交互面板（支持单批基线核查、两批对比、脱敏 JSON 上传与 Markdown 报告一键复制），并升级前端锁文件修复 `minimatch >= 11.0.10` Dependabot 低危告警。
+
 ### Added & Fixed — Phase 5 运维台审计可视化、人机身份与里程碑实测化及依赖加固（2026-11-27）
 
 - **前端运维台闭环与安全依赖升级**：

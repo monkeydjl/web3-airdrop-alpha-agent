@@ -9,16 +9,31 @@
 
 from __future__ import annotations
 
+import json
+import uuid
+from datetime import UTC, datetime
 from typing import Any
 
 import structlog
 from fastapi import APIRouter, HTTPException, Query, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.auth import get_current_user, resolve_scoped_user_id
 from app.db import connection_scope
 from app.repository import ProjectRepository
 from app.services.action_queue import build_action_queue
+from app.services.action_reconciliation import (
+    BreakpointKind,
+    DedupScope,
+    ReconciliationConfig,
+    ReconciliationInputError,
+    ReconciliationReport,
+    compare_batches,
+    reconcile_batch,
+    render_comparison_markdown,
+    render_markdown_report,
+)
+from app.services.project_signals import parse_meta, signals_of
 from app.services.user_scope import DEFAULT_USER, owned_project_ids
 
 logger = structlog.get_logger(__name__)
@@ -38,6 +53,83 @@ _CANDIDATE_POOL = 60
 class ActionQueueResponse(BaseModel):
     ok: bool = True
     data: dict[str, Any] = Field(default_factory=dict)
+
+
+def _build_evidence_snapshot(project_row: dict[str, Any] | None) -> str:
+    """Capture verifiable activity/site evidence at recommendation emission time."""
+    if not project_row:
+        return json.dumps({}, ensure_ascii=False)
+    meta = parse_meta(project_row.get("meta"))
+    sig = signals_of(meta)
+    curation_evidence = meta.get("curation_evidence")
+    snapshot: dict[str, Any] = {
+        "site_alive": sig.get("site_alive"),
+        "site_checked_at": sig.get("site_checked_at"),
+        "site_http_status": sig.get("site_http_status"),
+        "curation_evidence": curation_evidence if isinstance(curation_evidence, list) else [],
+        "veto": project_row.get("veto"),
+        "stage": project_row.get("stage"),
+        "confidence": project_row.get("confidence"),
+        "project_updated_at": (str(project_row["updated_at"]) if project_row.get("updated_at") is not None else None),
+    }
+    return json.dumps(snapshot, ensure_ascii=False, default=str)
+
+
+def _record_emitted_recommendations(
+    conn: Any,
+    *,
+    user_id: str,
+    items: list[dict[str, Any]],
+    projects_by_id: dict[str, dict[str, Any]],
+) -> str | None:
+    """Append actually emitted recommendations for same-batch reconciliation.
+
+    Best-effort side-channel write: never blocks or alters the action queue response.
+    """
+    if not items:
+        return None
+    batch_id = f"aq-{uuid.uuid4().hex[:12]}"
+    recommended_at = datetime.now(UTC).isoformat()
+    rows = []
+    for item in items:
+        pid = str(item.get("project_id") or "")
+        tid = str(item.get("task_id") or "")
+        if not pid or not tid:
+            continue
+        proj = projects_by_id.get(pid)
+        rows.append(
+            (
+                batch_id,
+                user_id,
+                pid,
+                item.get("project_name"),
+                tid,
+                item.get("title"),
+                item.get("category"),
+                item.get("label"),
+                item.get("stage"),
+                item.get("project_score"),
+                item.get("rank_score"),
+                item.get("link") or item.get("url"),
+                (proj.get("source") if proj else None),
+                _build_evidence_snapshot(proj),
+                recommended_at,
+            )
+        )
+    if not rows:
+        return None
+    conn.executemany(
+        """
+        INSERT INTO action_queue_recommendations (
+            batch_id, user_id, project_id, project_name, task_id, task_title,
+            category, label, stage, project_score, rank_score, entry_url,
+            project_source, evidence_snapshot, recommended_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        rows,
+    )
+    conn.commit()
+    return batch_id
 
 
 @router.get(
@@ -88,6 +180,18 @@ def get_action_queue(
             per_project_limit=per_project_limit,
             include_engaged=include_engaged,
         )
+        if data.get("items"):
+            projects_by_id = {str(p.get("id") or ""): p for p in projects if p.get("id")}
+            try:
+                with connection_scope() as log_conn:
+                    _record_emitted_recommendations(
+                        log_conn,
+                        user_id=uid,
+                        items=data["items"],
+                        projects_by_id=projects_by_id,
+                    )
+            except Exception as log_exc:  # pragma: no cover - defensive side-channel
+                logger.warning("action_queue.failed", stage="impression_log", error=str(log_exc)[:200])
     except Exception as e:  # pragma: no cover - defensive
         logger.error("action_queue.failed", error=str(e), exc_info=True)
         raise HTTPException(
@@ -104,3 +208,429 @@ def get_action_queue(
         skipped_engaged=data["summary"]["projects_skipped_engaged"],
     )
     return ActionQueueResponse(data=data)
+
+
+class ActionReconcileBatchRequest(BaseModel):
+    """只读单批对账请求（提交脱敏推荐快照、对应参与与结算记录，不写库）。"""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "window_start": "2026-11-01T00:00:00Z",
+                "window_end": "2026-11-08T00:00:00Z",
+                "observation_cutoff": "2026-11-15T00:00:00Z",
+                "observation_days": 7,
+                "dedup_scope": "window",
+                "min_comparable_samples": 2,
+                "recommendations": [
+                    {
+                        "id": 1,
+                        "user_id": "default",
+                        "project_id": "proj-alpha",
+                        "project_name": "Alpha Protocol",
+                        "task_id": "official-task-portal",
+                        "task_title": "完成官方任务门户",
+                        "category": "official",
+                        "stage": "testnet",
+                        "project_source": "defillama",
+                        "recommended_at": "2026-11-02T10:00:00Z",
+                        "evidence_snapshot": {
+                            "site_alive": True,
+                            "site_http_status": 200,
+                            "curation_evidence": [
+                                {
+                                    "kind": "campaign",
+                                    "source": "galxe",
+                                    "url": "https://galxe.com/alpha/campaign/1",
+                                    "status": "active",
+                                    "checked_at": "2026-11-02T09:00:00Z",
+                                    "ends_at": "2026-11-01T23:59:59Z",
+                                }
+                            ],
+                        },
+                    },
+                    {
+                        "id": 2,
+                        "user_id": "default",
+                        "project_id": "proj-alpha",
+                        "project_name": "Alpha Protocol",
+                        "task_id": "testnet-faucet-guide",
+                        "task_title": "领取测试网水龙头",
+                        "category": "testnet",
+                        "stage": "testnet",
+                        "project_source": "defillama",
+                        "recommended_at": "2026-11-02T10:05:00Z",
+                        "evidence_snapshot": {
+                            "site_alive": True,
+                            "site_http_status": 200,
+                            "curation_evidence": [
+                                {
+                                    "kind": "campaign",
+                                    "source": "galxe",
+                                    "url": "https://galxe.com/alpha/campaign/2",
+                                    "status": "active",
+                                    "checked_at": "2026-11-02T09:00:00Z",
+                                }
+                            ],
+                        },
+                    },
+                ],
+                "interactions": [
+                    {
+                        "id": 101,
+                        "user_id": "default",
+                        "project_id": "proj-alpha",
+                        "status": "done",
+                        "activities": "testnet-faucet-guide",
+                        "outcome": "pending",
+                        "created_at": "2026-11-03T12:00:00Z",
+                    }
+                ],
+                "roi_outcomes": [],
+                "projects": [{"id": "proj-alpha", "name": "Alpha Protocol", "stage": "testnet", "source": "defillama"}],
+                "skips": [],
+                "include_markdown": True,
+            }
+        }
+    )
+
+    window_start: str | None = Field(None, description="观察窗开始时间（UTC ISO-8601 或 YYYY-MM-DD）")
+    window_end: str | None = Field(None, description="观察窗结束时间（UTC ISO-8601 或 YYYY-MM-DD）")
+    observation_cutoff: str | None = Field(None, description="观察截止时间（缺省为 window_end + observation_days）")
+    observation_days: int = Field(7, ge=1, le=90, description="单条推荐统一观察时长（天）")
+    dedup_scope: DedupScope = Field("window", description="去重口径：window（整个观察窗）或 day（按天）")
+    min_comparable_samples: int = Field(10, ge=1, le=10000, description="最少可比样本数")
+    min_concentration_ratio: float = Field(0.60, gt=0.0, le=1.0, description="首位原因最低集中度")
+    min_lead_count: int = Field(2, ge=1, le=1000, description="首位原因相对次高原因的最低领先条数")
+    recommendations: list[dict[str, Any]] | None = Field(
+        None, max_length=10_000, description="脱敏推荐快照列表（必填，空批次传 []，上限 10000 条）"
+    )
+    interactions: list[dict[str, Any]] | None = Field(
+        None, max_length=10_000, description="对应参与记录列表（必填，无参与传 []，上限 10000 条）"
+    )
+    settlements: list[dict[str, Any]] | None = Field(
+        None, max_length=10_000, description="对应结算记录列表（与 roi_outcomes 等价，上限 10000 条）"
+    )
+    roi_outcomes: list[dict[str, Any]] | None = Field(
+        None, max_length=10_000, description="对应 ROI 结算事件列表（上限 10000 条）"
+    )
+    feedback_rows: list[dict[str, Any]] | None = Field(
+        None, max_length=10_000, description="对应真实反馈结算记录列表（上限 10000 条）"
+    )
+    projects: list[dict[str, Any]] | dict[str, dict[str, Any]] | None = Field(
+        None, description="对应项目状态快照（列表或按 project_id 映射的字典）"
+    )
+    skips: list[dict[str, Any]] = Field(
+        default_factory=list, max_length=10_000, description="主动跳过记录列表（可选，上限 10000 条）"
+    )
+    include_markdown: bool = Field(True, description="是否附带可读 Markdown 对账报告")
+
+
+class ActionReconcileCompareRequest(BaseModel):
+    """只读两批同口径复测对比请求（不写库、不修改评分或历史记录）。"""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "target_breakpoint": "entry_expired",
+                "min_comparable_samples": 2,
+                "composition_shift_threshold": 0.35,
+                "source_shift_threshold": 0.35,
+                "valid_volume_drop_ratio": 0.50,
+                "before": {
+                    "window_start": "2026-11-01T00:00:00Z",
+                    "window_end": "2026-11-08T00:00:00Z",
+                    "observation_cutoff": "2026-11-15T00:00:00Z",
+                    "observation_days": 7,
+                    "dedup_scope": "window",
+                    "min_comparable_samples": 2,
+                    "recommendations": [
+                        {
+                            "id": 1,
+                            "user_id": "default",
+                            "project_id": "p1",
+                            "task_id": "t1",
+                            "category": "official",
+                            "stage": "testnet",
+                            "project_source": "defillama",
+                            "recommended_at": "2026-11-02T00:00:00Z",
+                            "evidence_snapshot": {
+                                "site_alive": True,
+                                "site_http_status": 200,
+                                "curation_evidence": [
+                                    {
+                                        "kind": "campaign",
+                                        "url": "https://galxe.com/p1/1",
+                                        "status": "active",
+                                        "checked_at": "2026-11-02T00:00:00Z",
+                                        "ends_at": "2026-11-01T12:00:00Z",
+                                    }
+                                ],
+                            },
+                        },
+                        {
+                            "id": 2,
+                            "user_id": "default",
+                            "project_id": "p2",
+                            "task_id": "t2",
+                            "category": "official",
+                            "stage": "testnet",
+                            "project_source": "defillama",
+                            "recommended_at": "2026-11-02T00:00:00Z",
+                            "evidence_snapshot": {
+                                "site_alive": True,
+                                "site_http_status": 200,
+                                "curation_evidence": [
+                                    {
+                                        "kind": "campaign",
+                                        "url": "https://galxe.com/p2/1",
+                                        "status": "active",
+                                        "checked_at": "2026-11-02T00:00:00Z",
+                                    }
+                                ],
+                            },
+                        },
+                    ],
+                    "interactions": [],
+                    "roi_outcomes": [],
+                },
+                "after": {
+                    "window_start": "2026-11-08T00:00:00Z",
+                    "window_end": "2026-11-15T00:00:00Z",
+                    "observation_cutoff": "2026-11-22T00:00:00Z",
+                    "observation_days": 7,
+                    "dedup_scope": "window",
+                    "min_comparable_samples": 2,
+                    "recommendations": [
+                        {
+                            "id": 3,
+                            "user_id": "default",
+                            "project_id": "p3",
+                            "task_id": "t3",
+                            "category": "official",
+                            "stage": "testnet",
+                            "project_source": "defillama",
+                            "recommended_at": "2026-11-09T00:00:00Z",
+                            "evidence_snapshot": {
+                                "site_alive": True,
+                                "site_http_status": 200,
+                                "curation_evidence": [
+                                    {
+                                        "kind": "campaign",
+                                        "url": "https://galxe.com/p3/1",
+                                        "status": "active",
+                                        "checked_at": "2026-11-09T00:00:00Z",
+                                    }
+                                ],
+                            },
+                        },
+                        {
+                            "id": 4,
+                            "user_id": "default",
+                            "project_id": "p4",
+                            "task_id": "t4",
+                            "category": "official",
+                            "stage": "testnet",
+                            "project_source": "defillama",
+                            "recommended_at": "2026-11-09T00:00:00Z",
+                            "evidence_snapshot": {
+                                "site_alive": True,
+                                "site_http_status": 200,
+                                "curation_evidence": [
+                                    {
+                                        "kind": "campaign",
+                                        "url": "https://galxe.com/p4/1",
+                                        "status": "active",
+                                        "checked_at": "2026-11-09T00:00:00Z",
+                                    }
+                                ],
+                            },
+                        },
+                    ],
+                    "interactions": [],
+                    "roi_outcomes": [],
+                },
+                "include_markdown": True,
+            }
+        }
+    )
+
+    before: ActionReconcileBatchRequest
+    after: ActionReconcileBatchRequest
+    target_breakpoint: BreakpointKind = Field(
+        "entry_expired", description="目标核验环节：entry_expired 或 backfill_broken"
+    )
+    min_comparable_samples: int = Field(10, ge=1, le=10000, description="每批最少可比样本数")
+    composition_shift_threshold: float = Field(0.35, gt=0.0, le=1.0, description="类别/阶段偏移上限（TVD）")
+    source_shift_threshold: float = Field(0.35, gt=0.0, le=1.0, description="来源构成偏移上限（TVD）")
+    valid_volume_drop_ratio: float = Field(0.50, gt=0.0, le=1.0, description="推荐量或分母允许最大降幅")
+    require_non_decreasing_next_step: bool = Field(True, description="是否要求进入下一步绝对数量不得下降（默认启用）")
+    include_markdown: bool = Field(True, description="是否附带可读 Markdown 对比报告")
+
+
+class ActionReconcileResponse(BaseModel):
+    ok: bool = True
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+class ActionReconcileCompareResponse(BaseModel):
+    ok: bool = True
+    data: dict[str, Any] = Field(default_factory=dict)
+
+
+def _parse_api_ts(raw: str | None, field_name: str, missing: list[str]) -> datetime | None:
+    if not raw or not raw.strip():
+        missing.append(field_name)
+        return None
+    text = raw.strip()
+    try:
+        if len(text) == 10:
+            return datetime.fromisoformat(text).replace(tzinfo=UTC)
+        dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+        return dt.replace(tzinfo=UTC) if dt.tzinfo is None else dt.astimezone(UTC)
+    except ValueError:
+        missing.append(f"{field_name}（时间格式无效：{raw}）")
+        return None
+
+
+def _run_batch_reconcile_payload(
+    payload: ActionReconcileBatchRequest,
+    *,
+    prefix: str = "",
+) -> ReconciliationReport:
+    """Validate and run a single strictly read-only batch reconciliation."""
+    missing: list[str] = []
+    win_start = _parse_api_ts(payload.window_start, f"{prefix}window_start（观察窗开始时间）", missing)
+    win_end = _parse_api_ts(payload.window_end, f"{prefix}window_end（观察窗结束时间）", missing)
+    obs_cutoff: datetime | None = None
+    if payload.observation_cutoff is not None:
+        obs_cutoff = _parse_api_ts(payload.observation_cutoff, f"{prefix}observation_cutoff（观察截止时间）", missing)
+
+    if payload.recommendations is None:
+        missing.append(f"{prefix}recommendations（脱敏推荐快照）")
+    if payload.interactions is None:
+        missing.append(f"{prefix}interactions（对应参与记录）")
+    has_settlement_input = (
+        payload.settlements is not None
+        or payload.roi_outcomes is not None
+        or payload.feedback_rows is not None
+        or payload.projects is not None
+    )
+    if not has_settlement_input:
+        missing.append(
+            f"{prefix}settlements（对应结算/结果记录，至少提供 settlements / roi_outcomes / feedback_rows / projects 之一）"
+        )
+    if missing:
+        raise ReconciliationInputError(missing)
+
+    assert win_start is not None and win_end is not None
+    cfg = ReconciliationConfig(
+        window_start=win_start,
+        window_end=win_end,
+        observation_cutoff=obs_cutoff,
+        observation_days=payload.observation_days,
+        dedup_scope=payload.dedup_scope,
+        min_comparable_samples=payload.min_comparable_samples,
+        min_concentration_ratio=payload.min_concentration_ratio,
+        min_lead_count=payload.min_lead_count,
+    )
+
+    projects_by_id: dict[str, dict[str, Any]] = {}
+    if isinstance(payload.projects, dict):
+        projects_by_id = {str(k): dict(v) for k, v in payload.projects.items()}
+    elif isinstance(payload.projects, list):
+        for row in payload.projects:
+            pid = str(row.get("id") or row.get("project_id") or "").strip()
+            if pid:
+                projects_by_id[pid] = dict(row)
+
+    roi_outcomes = list(payload.roi_outcomes or [])
+    if payload.settlements:
+        roi_outcomes.extend(payload.settlements)
+
+    report = reconcile_batch(
+        recommendations=payload.recommendations or [],
+        interactions=payload.interactions or [],
+        skips=payload.skips,
+        feedback_rows=payload.feedback_rows or [],
+        roi_outcomes=roi_outcomes,
+        projects_by_id=projects_by_id,
+        config=cfg,
+    )
+    report.diagnostics["input_mode"] = "api_sanitized_payload"
+    return report
+
+
+@router.post(
+    "/action-queue/reconcile",
+    response_model=ActionReconcileResponse,
+    summary="只读同批真实推荐对账",
+    description=(
+        "对指定观察窗内的脱敏真实推荐快照、对应参与和结算记录做一次只读对账，输出逐环节任务数、未知项、"
+        "来源构成、断点选择结论与可追溯明细。\n\n"
+        "严格只读：不写入数据库、不改动项目评分或标签；缺少必填输入时明确返回缺项列表。"
+    ),
+)
+def reconcile_action_queue_batch(
+    payload: ActionReconcileBatchRequest,
+) -> ActionReconcileResponse:
+    """Strictly read-only same-batch reconciliation endpoint."""
+    try:
+        report = _run_batch_reconcile_payload(payload)
+    except ReconciliationInputError as exc:
+        raise HTTPException(status_code=400, detail=exc.to_dict()) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "INVALID_RECONCILIATION_CONFIG", "message": str(exc)},
+        ) from exc
+
+    data: dict[str, Any] = {"report": report.to_dict()}
+    if payload.include_markdown:
+        data["markdown"] = render_markdown_report(report)
+    return ActionReconcileResponse(data=data)
+
+
+@router.post(
+    "/action-queue/reconcile/compare",
+    response_model=ActionReconcileCompareResponse,
+    summary="只读两批同口径复测对比",
+    description=(
+        "按固定观察时长、去重口径与进入下一步定义，并列对比改动前后两批真实推荐。\n\n"
+        "若观察期未满返回可复核截止时间；若进入下一步绝对数量下降、推荐量/分母骤降或来源偏移超限，"
+        "仅报告差异与不可比原因，不判定改动有效。严格只读，不写库。"
+    ),
+)
+def compare_action_queue_batches(
+    payload: ActionReconcileCompareRequest,
+) -> ActionReconcileCompareResponse:
+    """Strictly read-only two-batch comparable retest endpoint."""
+    try:
+        before_report = _run_batch_reconcile_payload(payload.before, prefix="before.")
+        after_report = _run_batch_reconcile_payload(payload.after, prefix="after.")
+        comparison = compare_batches(
+            before_report,
+            after_report,
+            target_breakpoint=payload.target_breakpoint,
+            min_comparable_samples=payload.min_comparable_samples,
+            composition_shift_threshold=payload.composition_shift_threshold,
+            source_shift_threshold=payload.source_shift_threshold,
+            valid_volume_drop_ratio=payload.valid_volume_drop_ratio,
+            require_non_decreasing_next_step=payload.require_non_decreasing_next_step,
+        )
+    except ReconciliationInputError as exc:
+        raise HTTPException(status_code=400, detail=exc.to_dict()) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "INVALID_RECONCILIATION_CONFIG", "message": str(exc)},
+        ) from exc
+
+    data: dict[str, Any] = {
+        "comparison": comparison,
+        "before_report": before_report.to_dict(),
+        "after_report": after_report.to_dict(),
+    }
+    if payload.include_markdown:
+        data["markdown"] = render_comparison_markdown(comparison)
+    return ActionReconcileCompareResponse(data=data)

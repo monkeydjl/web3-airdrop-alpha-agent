@@ -75,6 +75,8 @@ _EXPECTED_TABLES = {
     "team_studio_tasks",
     # CoinGecko 全量币表缓存（迁移 0014，发币核实）
     "token_registry",
+    # 今日行动真实推荐留痕（迁移 0017，同批对账分母）
+    "action_queue_recommendations",
 }
 
 # 每个迁移引入的表 —— 可回滚性测试按「回滚到 N ⇒ 移除 N 之后全部表」推导，
@@ -105,6 +107,8 @@ _REVISION_TABLES: dict[str, set[str]] = {
         "team_studio_operators",
         "team_studio_tasks",
     },
+    # 0017 今日行动真实推荐留痕表
+    "0017": {"action_queue_recommendations"},
 }
 _REVISION_ORDER = [
     "0001",
@@ -123,6 +127,7 @@ _REVISION_ORDER = [
     "0014",
     "0015",
     "0016",
+    "0017",
 ]
 
 

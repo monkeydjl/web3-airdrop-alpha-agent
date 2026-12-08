@@ -1151,6 +1151,30 @@ def _sqlite_ddl() -> str:
             );
             CREATE INDEX IF NOT EXISTS idx_team_studio_tasks_operator ON team_studio_tasks(operator_id, status);
 
+            -- 今日行动真实推荐留痕（迁移 0017）：只追加实际发出的推荐明细，
+            -- 为同批真实推荐对账提供可核对分母；不影响既有推荐筛选或评分逻辑。
+            CREATE TABLE IF NOT EXISTS action_queue_recommendations (
+                id                INTEGER PRIMARY KEY AUTOINCREMENT,
+                batch_id          TEXT NOT NULL,
+                user_id           TEXT NOT NULL,
+                project_id        TEXT NOT NULL,
+                project_name      TEXT,
+                task_id           TEXT NOT NULL,
+                task_title        TEXT,
+                category          TEXT,
+                label             TEXT,
+                stage             TEXT,
+                project_score     REAL,
+                rank_score        REAL,
+                entry_url         TEXT,
+                project_source    TEXT,
+                evidence_snapshot TEXT,
+                recommended_at    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS idx_aq_rec_time ON action_queue_recommendations(recommended_at);
+            CREATE INDEX IF NOT EXISTS idx_aq_rec_user_project_task ON action_queue_recommendations(user_id, project_id, task_id, recommended_at);
+            CREATE INDEX IF NOT EXISTS idx_aq_rec_batch ON action_queue_recommendations(batch_id);
+
             CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
             CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);
             CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
@@ -1829,6 +1853,30 @@ def _postgres_ddl() -> str:
                 created_at          BIGINT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_team_studio_tasks_operator ON team_studio_tasks(operator_id, status);
+
+            -- 今日行动真实推荐留痕（迁移 0017）：只追加实际发出的推荐明细，
+            -- 为同批真实推荐对账提供可核对分母；不影响既有推荐筛选或评分逻辑。
+            CREATE TABLE IF NOT EXISTS action_queue_recommendations (
+                id                SERIAL PRIMARY KEY,
+                batch_id          TEXT NOT NULL,
+                user_id           TEXT NOT NULL,
+                project_id        TEXT NOT NULL,
+                project_name      TEXT,
+                task_id           TEXT NOT NULL,
+                task_title        TEXT,
+                category          TEXT,
+                label             TEXT,
+                stage             TEXT,
+                project_score     DOUBLE PRECISION,
+                rank_score        DOUBLE PRECISION,
+                entry_url         TEXT,
+                project_source    TEXT,
+                evidence_snapshot TEXT,
+                recommended_at    TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE INDEX IF NOT EXISTS idx_aq_rec_time ON action_queue_recommendations(recommended_at);
+            CREATE INDEX IF NOT EXISTS idx_aq_rec_user_project_task ON action_queue_recommendations(user_id, project_id, task_id, recommended_at);
+            CREATE INDEX IF NOT EXISTS idx_aq_rec_batch ON action_queue_recommendations(batch_id);
 
             CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
             CREATE INDEX IF NOT EXISTS idx_users_role ON users(role);

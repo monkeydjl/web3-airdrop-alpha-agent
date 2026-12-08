@@ -177,6 +177,244 @@ class TestActionQueue:
         assert "p-mark" not in {i["project_id"] for i in after["items"]}
         assert after["summary"]["projects_skipped_engaged"] == 1
 
+    def test_action_queue_logs_emitted_recommendations_without_changing_scores(self, client):
+        """GET /action-queue 旁路记录实际发出的推荐明细，不改动项目评分/标签或返回内容。"""
+        _insert_project("p-rec", name="RecProject", score=88, label="FARM")
+
+        first = client.get("/api/v1/action-queue?limit=5")
+        second = client.get("/api/v1/action-queue?limit=5")
+        assert first.status_code == 200
+        assert second.status_code == 200
+        items = first.json()["data"]["items"]
+        assert len(items) >= 1
+
+        with get_connection() as conn:
+            rec_rows = conn.execute(
+                "SELECT * FROM action_queue_recommendations WHERE project_id = ?",
+                ("p-rec",),
+            ).fetchall()
+            proj_row = conn.execute("SELECT score, label FROM projects WHERE id = ?", ("p-rec",)).fetchone()
+
+        assert len(rec_rows) == len(items) * 2
+        snap = json.loads(rec_rows[0]["evidence_snapshot"])
+        assert isinstance(snap["curation_evidence"], list) and len(snap["curation_evidence"]) >= 1
+        assert proj_row["score"] == 88
+        assert proj_row["label"] == "FARM"
+
+    def test_impression_log_failure_never_breaks_action_queue(self, client, monkeypatch):
+        """旁路留痕失败时主接口照常返回 200 与原清单。"""
+        import app.routers.v1.action_queue as aq_router
+
+        _insert_project("p-safe", name="SafeProject", score=88, label="FARM")
+        monkeypatch.setattr(
+            aq_router,
+            "_record_emitted_recommendations",
+            lambda *a, **k: (_ for _ in ()).throw(RuntimeError("simulated write error")),
+        )
+
+        res = client.get("/api/v1/action-queue?limit=5")
+        assert res.status_code == 200
+        assert any(i["project_id"] == "p-safe" for i in res.json()["data"]["items"])
+
+
+class TestActionQueueReconcileAPI:
+    """只读对账与同口径复测对比 API 测试（验证零写库、缺项提示与对比护栏）。"""
+
+    @staticmethod
+    def _rec(
+        pid: str,
+        task_id: str,
+        *,
+        rec_at: str,
+        source: str = "defillama",
+        expired: bool = False,
+    ) -> dict:
+        camp = {
+            "kind": "campaign",
+            "source": "galxe",
+            "url": f"https://galxe.com/{pid}/1",
+            "status": "active",
+            "checked_at": rec_at,
+        }
+        if expired:
+            camp["ends_at"] = "2026-11-01T00:00:00Z"
+        return {
+            "user_id": "default",
+            "project_id": pid,
+            "project_name": f"Proj {pid}",
+            "task_id": task_id,
+            "task_title": f"Task {task_id}",
+            "category": "official",
+            "stage": "testnet",
+            "project_source": source,
+            "recommended_at": rec_at,
+            "evidence_snapshot": {
+                "site_alive": True,
+                "site_http_status": 200,
+                "curation_evidence": [camp],
+            },
+        }
+
+    def test_missing_snapshot_returns_structured_400(self, client):
+        res = client.post(
+            "/api/v1/action-queue/reconcile",
+            json={
+                "window_start": "2026-11-01T00:00:00Z",
+                "window_end": "2026-11-08T00:00:00Z",
+                "interactions": [],
+                "roi_outcomes": [],
+            },
+        )
+        assert res.status_code == 400
+        err = res.json()["error"]
+        assert err["code"] == "MISSING_RECONCILIATION_INPUT"
+        assert "recommendations" in err["message"]
+
+    def test_repeat_reconcile_is_deterministic_and_leaves_db_untouched(self, client):
+        _insert_project("p-db-ro", name="Untouched", score=88, label="FARM")
+        payload = {
+            "window_start": "2026-11-01T00:00:00Z",
+            "window_end": "2026-11-08T00:00:00Z",
+            "observation_cutoff": "2026-11-15T00:00:00Z",
+            "observation_days": 7,
+            "dedup_scope": "window",
+            "recommendations": [
+                self._rec("p-same", "task-a", rec_at="2026-11-02T01:00:00Z"),
+                self._rec("p-same", "task-a", rec_at="2026-11-03T01:00:00Z"),  # duplicate
+                self._rec("p-same", "task-b", rec_at="2026-11-02T02:00:00Z"),  # same project, diff task
+            ],
+            "interactions": [],
+            "roi_outcomes": [],
+        }
+        r1 = client.post("/api/v1/action-queue/reconcile", json=payload)
+        r2 = client.post("/api/v1/action-queue/reconcile", json=payload)
+        assert r1.status_code == 200
+        assert r2.status_code == 200
+        assert r1.json()["data"]["report"] == r2.json()["data"]["report"]
+        assert r1.json()["data"]["report"]["total_recommendations"] == 2
+        assert "今日行动同批真实推荐对账报告" in r1.json()["data"]["markdown"]
+
+        # Verify strictly read-only: DB projects & recommendation log untouched
+        with get_connection() as conn:
+            proj = conn.execute("SELECT score, label FROM projects WHERE id = 'p-db-ro'").fetchone()
+            rec_count = conn.execute("SELECT COUNT(*) FROM action_queue_recommendations").fetchone()[0]
+        assert (proj["score"], proj["label"]) == (88, "FARM")
+        assert rec_count == 0
+
+    def test_empty_batch_outputs_not_applicable_without_percentages(self, client):
+        res = client.post(
+            "/api/v1/action-queue/reconcile",
+            json={
+                "window_start": "2026-11-01T00:00:00Z",
+                "window_end": "2026-11-08T00:00:00Z",
+                "recommendations": [],
+                "interactions": [],
+                "roi_outcomes": [],
+            },
+        )
+        assert res.status_code == 200
+        rep = res.json()["data"]["report"]
+        assert rep["total_recommendations"] == 0
+        assert rep["funnel"]["executable_over_total"]["rate"] is None
+        assert rep["funnel"]["executable_over_total"]["rate_display"] == "不适用"
+        assert rep["source_breakdown"] == {}
+
+    def test_compare_api_guards_early_comparison_count_drop_and_source_shift(self, client):
+        before_batch = {
+            "window_start": "2026-11-01T00:00:00Z",
+            "window_end": "2026-11-08T00:00:00Z",
+            "observation_cutoff": "2026-11-15T00:00:00Z",
+            "observation_days": 7,
+            "dedup_scope": "window",
+            "recommendations": [
+                self._rec(f"b-{i}", "t1", rec_at="2026-11-02T00:00:00Z", source="defillama", expired=(i < 5))
+                for i in range(10)
+            ],
+            "interactions": [],
+            "roi_outcomes": [],
+        }
+
+        # 1. Early comparison -> observation_incomplete + verifiable deadline
+        after_early = {
+            "window_start": "2026-11-08T00:00:00Z",
+            "window_end": "2026-11-15T00:00:00Z",
+            "observation_cutoff": "2026-11-12T00:00:00Z",
+            "observation_days": 7,
+            "dedup_scope": "window",
+            "recommendations": [
+                self._rec(f"ae-{i}", "t1", rec_at="2026-11-09T00:00:00Z", source="defillama", expired=False)
+                for i in range(10)
+            ],
+            "interactions": [],
+            "roi_outcomes": [],
+        }
+        res_early = client.post(
+            "/api/v1/action-queue/reconcile/compare",
+            json={
+                "before": before_batch,
+                "after": after_early,
+                "target_breakpoint": "entry_expired",
+                "min_comparable_samples": 6,
+            },
+        )
+        assert res_early.status_code == 200
+        cmp_early = res_early.json()["data"]["comparison"]
+        assert cmp_early["verdict"] == "observation_incomplete"
+        assert cmp_early["earliest_comparable_at"] == "2026-11-16T00:00:00+00:00"
+
+        # 2. Source shift exceeded -> report_diff_only + source_shift_exceeded
+        after_shift = {
+            "window_start": "2026-11-08T00:00:00Z",
+            "window_end": "2026-11-15T00:00:00Z",
+            "observation_cutoff": "2026-11-22T00:00:00Z",
+            "observation_days": 7,
+            "dedup_scope": "window",
+            "recommendations": [
+                self._rec(f"as-{i}", "t1", rec_at="2026-11-09T00:00:00Z", source="rootdata", expired=(i < 1))
+                for i in range(10)
+            ],
+            "interactions": [],
+            "roi_outcomes": [],
+        }
+        res_shift = client.post(
+            "/api/v1/action-queue/reconcile/compare",
+            json={
+                "before": before_batch,
+                "after": after_shift,
+                "target_breakpoint": "entry_expired",
+                "min_comparable_samples": 10,
+                "source_shift_threshold": 0.35,
+            },
+        )
+        assert res_shift.status_code == 200
+        cmp_shift = res_shift.json()["data"]["comparison"]
+        assert cmp_shift["verdict"] == "report_diff_only"
+        assert "source_shift_exceeded" in cmp_shift["incomparable_reasons"]
+
+        # 3. Comparable genuine improvement -> improved
+        after_ok = {
+            **after_shift,
+            "recommendations": [
+                self._rec(f"ao-{i}", "t1", rec_at="2026-11-09T00:00:00Z", source="defillama", expired=(i < 1))
+                for i in range(10)
+            ],
+        }
+        res_ok = client.post(
+            "/api/v1/action-queue/reconcile/compare",
+            json={
+                "before": before_batch,
+                "after": after_ok,
+                "target_breakpoint": "entry_expired",
+                "min_comparable_samples": 10,
+            },
+        )
+        assert res_ok.status_code == 200
+        cmp_ok = res_ok.json()["data"]["comparison"]
+        assert cmp_ok["verdict"] == "improved"
+        assert cmp_ok["before"]["next_step_count"] == 5
+        assert cmp_ok["after"]["next_step_count"] == 9
+        assert "今日行动同口径前后批次对比报告" in res_ok.json()["data"]["markdown"]
+
 
 class TestPendingReview:
     def test_lists_farm_and_watch_only(self, client):

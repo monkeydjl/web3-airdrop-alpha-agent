@@ -175,6 +175,13 @@ ANON_WRITABLE: dict[tuple[str, str], str] = {
     ("POST", "/api/v1/team-studio/assign-task"): "多操作员任务分配（内存态演示，重启即失，无共享状态）。",
     ("POST", "/api/v1/team-studio/operator"): "录入操作员（内存态演示，重启即失，无共享状态）。",
     ("POST", "/api/v1/whale-mirror/compare"): "跟单对比分析，标注 simulated，纯计算。",
+    # ── 今日行动推荐批次只读对账与同口径复测（2026-12-08）──
+    ("POST", "/api/v1/action-queue/reconcile"): (
+        "对调用方提交的脱敏推荐快照做纯内存只读对账与断点判定，不写库、不改分、不调外部 API，供复盘页自助核查。"
+    ),
+    ("POST", "/api/v1/action-queue/reconcile/compare"): (
+        "对调用方提交的前后两批脱敏快照做纯内存只读同口径复测对比，不写库、不改分、不调外部 API。"
+    ),
 }
 
 

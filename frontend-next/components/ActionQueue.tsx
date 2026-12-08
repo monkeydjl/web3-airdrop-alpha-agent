@@ -76,7 +76,7 @@ export function ActionQueue({ limit = 5, onDone }: Props) {
           project_id: item.project_id,
           status: 'active',
           activities: item.title,
-          note: `来自今日行动：${item.title}`,
+          note: `来自今日行动：[${item.task_id}] ${item.title}`,
           outcome: 'pending',
         }),
       });
