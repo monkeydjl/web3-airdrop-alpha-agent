@@ -11,6 +11,8 @@ import { isAbortError } from '@/lib/api';
 import CalldataDecoderModal from '@/components/CalldataDecoderModal';
 import MevRpcSentinelModal from '@/components/MevRpcSentinelModal';
 import PaymasterSponsorModal from '@/components/PaymasterSponsorModal';
+import { SkinSwitcher } from '@/components/SkinSwitcher';
+import { useTheme } from '@/components/ThemeProvider';
 
 interface TopBarProps {
   title: string;
@@ -97,6 +99,7 @@ function searchProjects(projects: Project[], query: string): SearchResult[] {
  */
 export function TopBar({ title, subtitle, children }: TopBarProps) {
   const router = useRouter();
+  const { skin } = useTheme();
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -317,6 +320,7 @@ export function TopBar({ title, subtitle, children }: TopBarProps) {
           <span>🛰️</span>
           <span className="hidden xl:inline">免Gas雷达</span>
         </button>
+        {skin === 'aero' && <SkinSwitcher compact />}
         {children}
       </div>
 
