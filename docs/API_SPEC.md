@@ -69,14 +69,14 @@
 
 ### 2.1 写操作的鉴权分布（实测，2026-11-13 随 bot/test-send 收紧更新）
 
-全仓共 **89 个**写端点（POST/PUT/PATCH/DELETE），当前分布：
+全仓共 **91 个**写端点（POST/PUT/PATCH/DELETE），当前分布：
 
 <!-- write-auth-split:begin -->
 | 归属 | 数量 |
 | --- | --- |
 | 管理员专用 | 19 |
 | 无鉴权（公开） | 5 |
-| 匿名 token 可调 | 65 |
+| 匿名 token 可调 | 67 |
 <!-- write-auth-split:end -->
 
 管理员专用的 11 个：`/run`、`/import/projects`、`/quarantine`、
@@ -185,6 +185,8 @@
 | GET | `/api/v1/feedback/pending-review` | v1 | V2（已实现） | 待复盘队列 |
 | GET | `/api/v1/calibration/status` | v1 | V2（已实现） | 校准状态（真实门禁 live 样本 / FARM 样本，详见 §10.3） |
 | GET | `/api/v1/action-queue` | v1 | V2（已实现） | 今日行动队列 |
+| POST | `/api/v1/action-queue/reconcile` | v1 | 对账复测（2026-12-08） | 只读同批真实推荐对账与断点选择（纯计算，不写库不改分） |
+| POST | `/api/v1/action-queue/reconcile/compare` | v1 | 对账复测（2026-12-08） | 只读两批同口径复测对比（纯计算，不写库不改分） |
 | GET / POST | `/api/v1/interactions` | v1 | V2（已实现） | 参与记录列表 / 新建 |
 | GET | `/api/v1/interactions/summary` | v1 | V2（已实现） | 参与记录聚合（成本/收益/命中率） |
 | PATCH / DELETE | `/api/v1/interactions/{interaction_id}` | v1 | V2（已实现） | 更新 / 删除单条参与记录 |

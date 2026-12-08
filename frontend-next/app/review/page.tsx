@@ -8,6 +8,7 @@ import { apiFetch } from '@/lib/api';
 import { useAsyncData } from '@/lib/useAsyncData';
 import { relativeTime, stageZh } from '@/lib/format';
 import { LabelBadge, Toast } from '@/components/ui';
+import { ActionReconciliationPanel } from '@/components/ActionReconciliationPanel';
 
 /** 后端 GET /api/v1/feedback/pending-review 的单条结构 */
 interface PendingItem {
@@ -340,6 +341,9 @@ export default function ReviewPage() {
             </p>
           )}
         </div>
+
+        {/* 只读推荐批次对账与同口径复测（内嵌在既有复盘页，不新增独立页面） */}
+        <ActionReconciliationPanel />
       </div>
     </>
   );
