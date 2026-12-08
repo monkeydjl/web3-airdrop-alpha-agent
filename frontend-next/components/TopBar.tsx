@@ -305,7 +305,7 @@ export function TopBar({ title, subtitle, children }: TopBarProps) {
         <button
           type="button"
           onClick={() => setMevRpcOpen(true)}
-          className="btn-secondary !px-2.5 !py-1.5 text-xs inline-flex items-center gap-1 shrink-0 text-emerald-400 hover:text-emerald-300"
+          className="btn-secondary !px-2.5 !py-1.5 text-xs inline-flex items-center gap-1 shrink-0 text-emerald-700 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
           title="智能防夹 (MEV) 与私有 RPC 路由哨兵"
         >
           <span>🛡️</span>
@@ -314,7 +314,7 @@ export function TopBar({ title, subtitle, children }: TopBarProps) {
         <button
           type="button"
           onClick={() => setPaymasterOpen(true)}
-          className="btn-secondary !px-2.5 !py-1.5 text-xs inline-flex items-center gap-1 shrink-0 text-cyan-400 hover:text-cyan-300"
+          className="btn-secondary !px-2.5 !py-1.5 text-xs inline-flex items-center gap-1 shrink-0 text-cyan-700 hover:text-cyan-800 dark:text-cyan-300 dark:hover:text-cyan-200"
           title="账户抽象 EIP-4337 全链 Gas 赞助与 Paymaster 零成本雷达"
         >
           <span>🛰️</span>

@@ -117,7 +117,7 @@ export function Nav() {
               const active = isActive(item.href);
               return (
                 <Link key={item.href} href={item.href} className={`kinetic-dock-tab ${active ? 'active' : ''}`}>
-                  <span className="text-[10px] text-[#626b7d]">{item.code}</span>
+                  <span className="text-[10px] text-[#9ea9bc]">{item.code}</span>
                   <span>{item.short}</span>
                 </Link>
               );
@@ -146,7 +146,7 @@ export function Nav() {
                         className={`flex items-center gap-2 rounded px-2.5 py-2 text-xs transition ${
                           active
                             ? 'bg-[#d4ff00] font-semibold text-[#090a0c]'
-                            : 'text-[#8a93a5] hover:bg-[#1e232d] hover:text-[#f4f5f7]'
+                            : 'text-[#cbd5e1] hover:bg-[#1e232d] hover:text-[#ffffff]'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -161,7 +161,7 @@ export function Nav() {
 
           <div className="ml-auto flex items-center gap-2.5 shrink-0">
             <span
-              className="hidden md:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#8a93a5]"
+              className="hidden md:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#cbd5e1]"
               title="后端 API 健康状态"
             >
               <span
@@ -254,7 +254,7 @@ export function Nav() {
 
           <div className="prism-dock-capsule !px-2.5 !py-1.5 gap-2">
             <span
-              className="hidden xl:inline-flex items-center gap-1.5 pl-1 text-[11px] font-medium text-[#5b6475]"
+              className="hidden xl:inline-flex items-center gap-1.5 pl-1 text-[11px] font-medium text-[#334155]"
               title="后端 API 健康状态"
             >
               <span
