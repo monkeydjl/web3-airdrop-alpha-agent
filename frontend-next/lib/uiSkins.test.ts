@@ -105,4 +105,17 @@ describe('三套 UI 皮肤系统 (AERO / KINETIC / PRISM)', () => {
     assert.match(skinsCss, /html\[data-ui-skin="prism"\] \.text-watch/);
     assert.match(skinsCss, /html\[data-ui-skin="kinetic"\] \.text-blue-700/);
   });
+
+  it('三套皮肤声明 color-scheme 且顶坞 z-index 严格低于 Modal (z-50)', () => {
+    const skinsCss = readFileSync(join(ROOT, '../app/skins.css'), 'utf8');
+    assert.match(skinsCss, /html\[data-ui-skin="aero"\]\s*\{[\s\S]*?color-scheme:\s*light;/);
+    assert.match(skinsCss, /html\[data-ui-skin="kinetic"\]\s*\{[\s\S]*?color-scheme:\s*dark;/);
+    assert.match(skinsCss, /html\[data-ui-skin="prism"\]\s*\{[\s\S]*?color-scheme:\s*light;/);
+
+    for (const cls of ['kinetic-dock', 'prism-dock-bar']) {
+      const m = skinsCss.match(new RegExp(`\\.${cls}\\s*\\{[\\s\\S]*?z-index:\\s*(\\d+);`));
+      assert.ok(m, `找不到 .${cls} 的 z-index`);
+      assert.ok(Number(m[1]) < 50, `.${cls} 的 z-index (${m[1]}) 不得高于 Modal 的 z-50`);
+    }
+  });
 });

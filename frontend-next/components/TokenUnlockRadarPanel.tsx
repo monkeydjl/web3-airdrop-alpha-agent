@@ -23,27 +23,27 @@ interface UnlockItem {
 const PRESSURE_CONFIG: Record<string, { label: string; color: string; border: string; bg: string }> = {
   critical: {
     label: "极高悬崖抛压",
-    color: "text-red-400",
+    color: "text-red-700 dark:text-red-300",
     border: "border-red-500/40",
-    bg: "bg-red-950/40",
+    bg: "bg-red-500/12",
   },
   high: {
     label: "较高抛压",
-    color: "text-orange-400",
-    border: "border-orange-500/40",
-    bg: "bg-orange-950/40",
+    color: "text-amber-800 dark:text-amber-300",
+    border: "border-amber-500/40",
+    bg: "bg-amber-500/12",
   },
   moderate: {
     label: "温和释放",
-    color: "text-blue-400",
+    color: "text-blue-700 dark:text-blue-300",
     border: "border-blue-500/40",
-    bg: "bg-blue-950/40",
+    bg: "bg-blue-500/12",
   },
   low: {
     label: "轻微影响",
-    color: "text-emerald-400",
+    color: "text-emerald-700 dark:text-emerald-300",
     border: "border-emerald-500/40",
-    bg: "bg-emerald-950/40",
+    bg: "bg-emerald-500/12",
   },
 };
 
@@ -91,27 +91,27 @@ export default function TokenUnlockRadarPanel() {
   };
 
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/90 backdrop-blur p-6 shadow-xl space-y-6">
+    <div className="dash-card p-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-2xl">🔓</span>
-            <h2 className="text-xl font-bold text-slate-100">代币归属解锁与悬崖抛压雷达</h2>
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/30">
+            <h2 className="text-xl font-bold text-ink">代币归属解锁与悬崖抛压雷达</h2>
+            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30">
               Cliff & Vesting Radar
             </span>
             <SimulatedDataBadge dataQuality={dataQuality} />
           </div>
-          <p className="text-xs text-slate-400 mt-1">
+          <p className="text-xs text-ink-muted mt-1">
             监控主流协议早期投资人与团队巨额份额到期解锁，提前防范二级市场流动性抽干与做空冲击
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <select
             value={selectedPressure}
             onChange={(e) => setSelectedPressure(e.target.value)}
-            className="rounded-lg bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="select !w-auto !py-1.5 text-xs"
           >
             <option value="all">全部风险等级</option>
             <option value="critical">🔴 仅极高抛压 (Critical)</option>
@@ -122,7 +122,7 @@ export default function TokenUnlockRadarPanel() {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="rounded-lg bg-slate-800 border border-slate-700 px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+            className="select !w-auto !py-1.5 text-xs"
           >
             <option value="date">按解锁日期排序</option>
             <option value="value">按释放金额排序</option>
@@ -130,8 +130,9 @@ export default function TokenUnlockRadarPanel() {
           </select>
 
           <button
+            type="button"
             onClick={fetchUnlocks}
-            className="rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 text-xs text-slate-300 transition"
+            className="btn-secondary !px-3 !py-1.5 text-xs"
           >
             🔄 刷新
           </button>
@@ -139,15 +140,15 @@ export default function TokenUnlockRadarPanel() {
       </div>
 
       {loading ? (
-        <div className="py-12 text-center text-slate-500 text-sm animate-pulse">
+        <div className="py-12 text-center text-ink-muted text-sm animate-pulse">
           正在同步链上代币解锁合约与 Vesting 时间线...
         </div>
       ) : error ? (
-        <div className="rounded-xl border border-red-900/50 bg-red-950/20 p-4 text-center text-red-400 text-xs">
+        <div className="rounded-xl border border-red-500/35 bg-red-500/10 p-4 text-center text-red-700 dark:text-red-300 text-xs">
           {error}
         </div>
       ) : unlocks.length === 0 ? (
-        <div className="py-12 text-center text-slate-500 text-sm">
+        <div className="py-12 text-center text-ink-muted text-sm">
           暂无匹配的代币解锁事件
         </div>
       ) : (
@@ -157,27 +158,27 @@ export default function TokenUnlockRadarPanel() {
             return (
               <div
                 key={item.project_id}
-                className="rounded-xl border border-slate-800 bg-slate-950/50 p-4 space-y-3 hover:border-slate-700 transition"
+                className="rounded-xl border border-line bg-surface-2/60 p-4 space-y-3 hover:border-farm/40 transition"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-100 text-base">{item.project_name}</span>
-                      <span className="text-xs px-2 py-0.5 rounded bg-slate-800 text-indigo-300 font-mono font-semibold">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-ink text-base">{item.project_name}</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-surface-3 text-indigo-700 dark:text-indigo-300 font-mono font-semibold">
                         ${item.token_symbol}
                       </span>
                       <span
                         className={`text-[10px] px-2 py-0.5 rounded uppercase font-medium border ${
                           item.unlock_type === "cliff"
-                            ? "bg-amber-950/40 text-amber-400 border-amber-600/30"
-                            : "bg-slate-800 text-slate-400 border-slate-700"
+                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/35"
+                            : "bg-surface-3 text-ink-muted border-line"
                         }`}
                       >
                         {item.unlock_type === "cliff" ? "⛰️ 悬崖突增" : "📈 线性释放"}
                       </span>
                     </div>
-                    <div className="text-xs text-slate-400 mt-1">
-                      📅 预计解锁: <span className="text-slate-200 font-medium">{item.unlock_date}</span>
+                    <div className="text-xs text-ink-muted mt-1">
+                      📅 预计解锁: <span className="text-ink font-medium">{item.unlock_date}</span>
                     </div>
                   </div>
 
@@ -189,22 +190,28 @@ export default function TokenUnlockRadarPanel() {
                 </div>
 
                 {/* Key Metrics Grid */}
-                <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-900/60 p-2.5 text-center text-xs">
+                <div className="grid grid-cols-3 gap-2 rounded-lg border border-line bg-surface p-2.5 text-center text-xs">
                   <div>
-                    <div className="text-slate-400 text-[11px]">释放总数量</div>
-                    <div className="text-slate-100 font-bold mt-0.5">
+                    <div className="text-ink-muted text-[11px]">释放总数量</div>
+                    <div className="text-ink font-bold font-mono mt-0.5">
                       {formatNumber(item.amount_tokens)} {item.token_symbol}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-400 text-[11px]">预估总价值</div>
-                    <div className="text-emerald-400 font-bold mt-0.5">
+                    <div className="text-ink-muted text-[11px]">预估总价值</div>
+                    <div className="text-emerald-700 dark:text-emerald-400 font-bold font-mono mt-0.5">
                       ${formatNumber(item.usd_value_estimate)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-400 text-[11px]">占流通盘比</div>
-                    <div className={`font-bold mt-0.5 ${item.circulating_supply_pct >= 10 ? "text-red-400" : "text-amber-300"}`}>
+                    <div className="text-ink-muted text-[11px]">占流通盘比</div>
+                    <div
+                      className={`font-bold font-mono mt-0.5 ${
+                        item.circulating_supply_pct >= 10
+                          ? "text-red-700 dark:text-red-400"
+                          : "text-amber-700 dark:text-amber-300"
+                      }`}
+                    >
                       {item.circulating_supply_pct}%
                     </div>
                   </div>
@@ -212,11 +219,11 @@ export default function TokenUnlockRadarPanel() {
 
                 {/* Unlocked For Tags */}
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="text-slate-400">释放流向:</span>
+                  <span className="text-ink-muted">释放流向:</span>
                   {item.unlocked_for.map((target, idx) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 rounded bg-slate-800/80 text-slate-300 border border-slate-700/50"
+                      className="px-2 py-0.5 rounded bg-surface-3 text-ink border border-line"
                     >
                       {target}
                     </span>
@@ -224,13 +231,13 @@ export default function TokenUnlockRadarPanel() {
                 </div>
 
                 {/* Summary & Action Advice */}
-                <div className="rounded-lg bg-slate-900/40 border border-slate-800/80 p-2.5 text-xs space-y-1.5">
-                  <p className="text-slate-300 leading-relaxed text-[11px]">
-                    <span className="text-slate-400 font-medium">深度研判: </span>
+                <div className="rounded-lg bg-surface border border-line p-2.5 text-xs space-y-1.5">
+                  <p className="text-ink leading-relaxed text-[11px]">
+                    <span className="text-ink-muted font-medium">深度研判: </span>
                     {item.analysis_summary}
                   </p>
-                  <p className="text-indigo-300/90 leading-relaxed text-[11px]">
-                    <span className="text-indigo-400 font-medium">💡 猎人操作建议: </span>
+                  <p className="text-indigo-700 dark:text-indigo-300 leading-relaxed text-[11px]">
+                    <span className="font-semibold">💡 猎人操作建议: </span>
                     {item.action_advice}
                   </p>
                 </div>
