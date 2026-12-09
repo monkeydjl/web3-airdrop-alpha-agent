@@ -59,8 +59,8 @@ export function StatCard({
     : isWatch
       ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
       : isIgnore
-        ? 'bg-slate-800 text-slate-400 border border-slate-700'
-        : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/30';
+        ? 'bg-surface-3 text-ink-muted border border-line'
+        : 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border border-cyan-500/30';
 
   const progressBg = isFarm
     ? 'bg-gradient-to-r from-emerald-500 to-cyan-400'

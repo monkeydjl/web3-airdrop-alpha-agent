@@ -7,39 +7,39 @@
 /* ── 皮肤 1：AERO ALPHA（暖白瑞士机构研究终端）──────────────────────── */
 html[data-ui-skin="aero"] {
   color-scheme: light;
-  --canvas: 246 244 239;        /* #F6F4EF Warm Alabaster */
-  --surface: 255 255 255;       /* #FFFFFF Pure Porcelain */
-  --surface-2: 242 239 233;     /* #F2EFE9 */
-  --surface-3: 233 229 221;     /* #E9E5DD */
-  --ink: 15 18 22;              /* #0F1216 Deep Obsidian (~18:1) */
-  --ink-muted: 58 65 78;        /* #3A414E Slate Ink (~9.5:1) */
-  --ink-faint: 82 91 106;       /* #525B6A (~6.4:1 AA+) */
-  --line: 218 213 203;          /* #DAD5CB 1px hairline */
+  --canvas: 230 226 216;        /* #E6E2D8 Calm Warm Stone (eye-comfort matte) */
+  --surface: 243 240 233;       /* #F3F0E9 Soft Warm Linen (no glaring #FFF) */
+  --surface-2: 234 230 220;     /* #EAE6DC */
+  --surface-3: 222 217 206;     /* #DED9CE */
+  --ink: 18 22 28;              /* #12161C Deep Obsidian */
+  --ink-muted: 52 59 71;        /* #343B47 Slate Ink */
+  --ink-faint: 76 84 98;        /* #4C5462 */
+  --line: 201 195 182;          /* #C9C3B6 1px hairline */
   --ring: 29 78 216;            /* #1D4ED8 Klein Cobalt */
   --accent: 29 78 216;
   --accent-hover: 30 64 175;
-  --accent-soft: 239 246 255;
+  --accent-soft: 226 236 252;
   --brand: 4 120 87;            /* #047857 Deep Signal Emerald */
   --farm: 4 120 87;
-  --farm-soft: 230 249 240;
+  --farm-soft: 215 243 230;
   --farm-dark: 6 95 70;
   --watch: 180 83 9;            /* #B45309 Deep Amber */
-  --watch-soft: 254 243 199;
+  --watch-soft: 249 233 188;
   --watch-dark: 146 64 14;
   --ignore: 71 85 105;
-  --ignore-soft: 236 239 243;
+  --ignore-soft: 225 228 233;
   --ignore-dark: 51 65 85;
-  --sidebar-bg: 255 255 255;
-  --sidebar-border: 218 213 203;
-  --sidebar-accent: 239 246 255;
+  --sidebar-bg: 239 236 228;
+  --sidebar-border: 201 195 182;
+  --sidebar-accent: 226 236 252;
   --sidebar-accent-fg: 29 78 216;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 12px;
   --shadow-sm: none;
-  --shadow-md: 0 8px 24px -12px rgba(15, 18, 22, 0.14);
-  --foreground: #0f1216;
-  --border: #dad5cb;
+  --shadow-md: 0 8px 24px -12px rgba(18, 22, 28, 0.14);
+  --foreground: #12161c;
+  --border: #c9c3b6;
   --state-success: #047857;
   --state-warning: #b45309;
   --state-error: #be123c;
@@ -47,8 +47,8 @@ html[data-ui-skin="aero"] {
 }
 
 html[data-ui-skin="aero"] body {
-  background: #f6f4ef;
-  color: #0f1216;
+  background: #e6e2d8;
+  color: #12161c;
 }
 
 html[data-ui-skin="aero"] .card,
@@ -56,15 +56,15 @@ html[data-ui-skin="aero"] .dash-card,
 html[data-ui-skin="aero"] .ins-card,
 html[data-ui-skin="aero"] .ops-card,
 html[data-ui-skin="aero"] .pd-card {
-  background: #ffffff;
-  border: 1px solid #dad5cb;
+  background: #f3f0e9;
+  border: 1px solid #c9c3b6;
   border-radius: 12px;
   box-shadow: none;
 }
 
 html[data-ui-skin="aero"] .card-hover:hover,
 html[data-ui-skin="aero"] .dash-card:hover {
-  border-color: #c2bba9;
+  border-color: #b2ab9a;
 }
 
 html[data-ui-skin="aero"] .btn-primary {
@@ -82,23 +82,23 @@ html[data-ui-skin="aero"] .btn-primary:hover {
 }
 
 html[data-ui-skin="aero"] .btn-secondary {
-  background: #ffffff;
-  border: 1px solid #cfc8ba;
-  color: #0f1216;
+  background: #f3f0e9;
+  border: 1px solid #c2bba9;
+  color: #12161c;
   border-radius: 8px;
 }
 
 html[data-ui-skin="aero"] .btn-secondary:hover {
-  background: #f2efe9;
-  border-color: #b7b0a0;
+  background: #eae6dc;
+  border-color: #aba391;
 }
 
 /* AERO 桌面端采用 68px 瑞士极简左窄轨（匹配设计图） */
 html[data-ui-skin="aero"] .app-sidebar {
   width: 68px;
   padding: 14px 8px;
-  background: #ffffff;
-  border-right: 1px solid #dad5cb;
+  background: #efece4;
+  border-right: 1px solid #c9c3b6;
 }
 
 html[data-ui-skin="aero"] .app-sidebar-brand {
@@ -168,8 +168,8 @@ html[data-ui-skin="aero"] .app-main {
 }
 
 html[data-ui-skin="aero"] .app-topbar {
-  background: rgba(246, 244, 239, 0.94);
-  border-bottom: 1px solid #dad5cb;
+  background: rgba(230, 226, 216, 0.94);
+  border-bottom: 1px solid #c9c3b6;
 }
 
 /* ── 皮肤 2：KINETIC // ALPHA（深空黑 · 酸性电光绿精密量化终端）──────── */
@@ -382,38 +382,38 @@ html[data-ui-skin="kinetic"] .text-rose-800 {
   font-weight: 600;
 }
 
-/* ── 皮肤 3：PRISM ALPHA（空间毛玻璃沉浸工作台）──────────────────────── */
+/* ── 皮肤 3：PRISM ALPHA（柔和莫兰迪冰川灰蓝 · 护眼空间毛玻璃）──────── */
 html[data-ui-skin="prism"] {
   color-scheme: light;
-  --canvas: 234 242 251;        /* #EAF2FB */
-  --surface: 255 255 255;
-  --surface-2: 241 246 253;
-  --surface-3: 226 235 248;
-  --ink: 15 20 30;              /* #0F141E Deep Charcoal (~17:1) */
-  --ink-muted: 52 62 78;        /* #343E4E (~9.6:1 AAA) */
-  --ink-faint: 80 91 108;       /* #505B6C (~6.4:1 AA+) */
-  --line: 203 216 235;
+  --canvas: 207 217 230;        /* #CFD9E6 Calm Morandi Slate Mist */
+  --surface: 239 244 250;       /* #EFF4FA Soft Frosted Mist (no glaring #FFF) */
+  --surface-2: 227 234 244;     /* #E3EAF4 */
+  --surface-3: 213 223 237;     /* #D5DFED */
+  --ink: 15 20 30;              /* #0F141E Deep Charcoal */
+  --ink-muted: 46 56 72;        /* #2E3848 */
+  --ink-faint: 70 81 98;        /* #465162 */
+  --line: 179 194 215;
   --ring: 37 99 235;            /* #2563EB Sapphire Blue */
   --accent: 37 99 235;
   --accent-hover: 29 78 216;
-  --accent-soft: 219 234 254;
+  --accent-soft: 214 230 252;
   --brand: 29 78 216;
   --farm: 4 120 87;             /* #047857 Deep Emerald on glass */
-  --farm-soft: 209 250 229;
+  --farm-soft: 204 242 225;
   --farm-dark: 6 95 70;
   --watch: 180 83 9;            /* #B45309 Deep Amber on glass */
-  --watch-soft: 254 243 199;
+  --watch-soft: 249 234 190;
   --watch-dark: 146 64 14;
   --ignore: 71 85 105;
-  --ignore-soft: 232 238 247;
+  --ignore-soft: 220 228 239;
   --ignore-dark: 51 65 85;
   --radius-sm: 10px;
   --radius-md: 14px;
   --radius-lg: 20px;
-  --shadow-sm: 0 10px 30px -10px rgba(30, 58, 138, 0.1), 0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 20px 44px -16px rgba(30, 58, 138, 0.16);
+  --shadow-sm: 0 10px 28px -10px rgba(30, 58, 138, 0.14), 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 20px 44px -16px rgba(30, 58, 138, 0.2);
   --foreground: #0f141e;
-  --border: #cbd8eb;
+  --border: #b3c2d7;
   --state-success: #047857;
   --state-warning: #b45309;
   --state-error: #be123c;
@@ -422,10 +422,10 @@ html[data-ui-skin="prism"] {
 
 html[data-ui-skin="prism"] body {
   background:
-    radial-gradient(at 8% 0%, #dbeafe 0%, transparent 48%),
-    radial-gradient(at 92% 6%, #ede9fe 0%, transparent 46%),
-    radial-gradient(at 52% 100%, #dcfce7 0%, transparent 50%),
-    #edf4fb;
+    radial-gradient(at 8% 0%, #b8cce4 0%, transparent 50%),
+    radial-gradient(at 92% 6%, #cfc7e8 0%, transparent 48%),
+    radial-gradient(at 52% 100%, #bddad2 0%, transparent 52%),
+    #cfd9e6;
   background-attachment: fixed;
   color: #0f141e;
 }
@@ -435,14 +435,14 @@ html[data-ui-skin="prism"] .dash-card,
 html[data-ui-skin="prism"] .ins-card,
 html[data-ui-skin="prism"] .ops-card,
 html[data-ui-skin="prism"] .pd-card {
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(20px) saturate(1.25);
-  -webkit-backdrop-filter: blur(20px) saturate(1.25);
-  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: rgba(239, 244, 250, 0.78);
+  backdrop-filter: blur(22px) saturate(1.3);
+  -webkit-backdrop-filter: blur(22px) saturate(1.3);
+  border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 20px;
   box-shadow:
-    0 10px 30px -12px rgba(30, 58, 138, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    0 12px 30px -12px rgba(30, 58, 138, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 html[data-ui-skin="prism"] .btn-primary {
@@ -459,15 +459,15 @@ html[data-ui-skin="prism"] .btn-primary:hover {
 }
 
 html[data-ui-skin="prism"] .btn-secondary {
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(239, 244, 250, 0.86);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(203, 216, 235, 0.9);
+  border: 1px solid rgba(179, 194, 215, 0.9);
   color: #0f141e;
   border-radius: 9999px;
 }
 
 html[data-ui-skin="prism"] .btn-secondary:hover {
-  background: #ffffff;
+  background: #eff4fa;
 }
 
 html[data-ui-skin="prism"] .app-main {
@@ -477,9 +477,9 @@ html[data-ui-skin="prism"] .app-main {
 
 html[data-ui-skin="prism"] .app-topbar {
   top: 72px;
-  background: rgba(240, 246, 253, 0.82);
+  background: rgba(211, 221, 234, 0.84);
   backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(203, 216, 235, 0.8);
+  border-bottom: 1px solid rgba(179, 194, 215, 0.85);
 }
 
 /* Prism 顶部居中悬浮毛玻璃胶囊导航坞 */
@@ -505,13 +505,13 @@ html[data-ui-skin="prism"] .app-topbar {
   gap: 4px;
   padding: 5px;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(239, 244, 250, 0.86);
   backdrop-filter: blur(22px) saturate(1.3);
   -webkit-backdrop-filter: blur(22px) saturate(1.3);
-  border: 1px solid rgba(203, 216, 235, 0.85);
+  border: 1px solid rgba(176, 194, 218, 0.85);
   box-shadow:
-    0 12px 32px -12px rgba(30, 58, 138, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 1);
+    0 12px 32px -12px rgba(30, 58, 138, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
 .prism-dock-pill {
@@ -774,8 +774,8 @@ html[data-ui-skin="prism"] .app-search:focus-within {
 }
 
 html[data-ui-skin="aero"] .app-search-dropdown {
-  background: #ffffff;
-  border: 1px solid #dad5cb;
+  background: #f3f0e9;
+  border: 1px solid #c9c3b6;
   border-radius: 12px;
 }
 html[data-ui-skin="kinetic"] .app-search-dropdown {
@@ -784,9 +784,9 @@ html[data-ui-skin="kinetic"] .app-search-dropdown {
   border-radius: 6px;
 }
 html[data-ui-skin="prism"] .app-search-dropdown {
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(239, 244, 250, 0.95);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(203, 216, 235, 0.95);
+  border: 1px solid rgba(179, 194, 215, 0.95);
   border-radius: 16px;
 }
 
@@ -816,12 +816,12 @@ html[data-ui-skin="kinetic"] .aq-row:hover {
 }
 
 html[data-ui-skin="aero"] .data-table thead {
-  background: #f2efe9;
-  border-bottom: 1px solid #dad5cb;
+  background: #eae6dc;
+  border-bottom: 1px solid #c9c3b6;
 }
 html[data-ui-skin="prism"] .data-table thead {
-  background: rgba(241, 246, 253, 0.85);
-  border-bottom: 1px solid rgba(203, 216, 235, 0.85);
+  background: rgba(227, 234, 244, 0.85);
+  border-bottom: 1px solid rgba(179, 194, 215, 0.85);
 }
 
 /* 原生 select/option 与滚动条按皮肤匹配 */
