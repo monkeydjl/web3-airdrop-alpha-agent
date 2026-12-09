@@ -134,7 +134,7 @@ export function Nav() {
                 <ChevronDown className="h-3 w-3" />
               </button>
               {moreOpen && (
-                <div className="fixed top-[54px] z-[80] min-w-[168px] rounded-md border border-[#232833] bg-[#111318] p-1.5 shadow-2xl">
+                <div className="fixed top-[54px] z-[45] min-w-[168px] rounded-md border border-[#2a3140] bg-[#111318] p-1.5 shadow-2xl">
                   {secondaryNavItems.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
@@ -181,7 +181,7 @@ export function Nav() {
               title={authSummary.mode === 'none' ? '管理员密钥或登录账号' : `已启用凭据：${authSummary.label}`}
             >
               {authSummary.mode === 'none' ? (
-                <KeyRound className="h-3.5 w-3.5 text-[#8a93a5]" />
+                <KeyRound className="h-3.5 w-3.5 text-[#cbd5e1]" />
               ) : (
                 <ShieldCheck className="h-3.5 w-3.5 text-[#d4ff00]" />
               )}
@@ -227,7 +227,7 @@ export function Nav() {
                 <ChevronDown className="h-3 w-3" />
               </button>
               {moreOpen && (
-                <div className="fixed top-[68px] z-[80] min-w-[172px] rounded-2xl border border-white/90 bg-white/90 p-1.5 shadow-xl backdrop-blur-xl">
+                <div className="fixed top-[68px] z-[45] min-w-[172px] rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xl backdrop-blur-xl">
                   {secondaryNavItems.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
@@ -238,8 +238,8 @@ export function Nav() {
                         onClick={() => setMoreOpen(false)}
                         className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs transition ${
                           active
-                            ? 'bg-[#141821] font-semibold text-white'
-                            : 'text-[#5b6475] hover:bg-blue-50/80 hover:text-[#141821]'
+                            ? 'bg-[#0f141e] font-semibold text-white'
+                            : 'text-[#334155] hover:bg-blue-50/90 hover:text-[#0f141e]'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -270,7 +270,7 @@ export function Nav() {
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white/80 text-[#5b6475] hover:bg-white hover:text-[#141821] transition"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-slate-200/80 bg-white/95 text-[#334155] hover:bg-white hover:text-[#0f141e] transition"
               aria-label="管理员密钥与账号登录"
               title={authSummary.mode === 'none' ? '点击配置管理员密钥或登录账号' : `已启用凭据：${authSummary.label}`}
             >

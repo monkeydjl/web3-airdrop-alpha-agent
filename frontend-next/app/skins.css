@@ -6,6 +6,7 @@
 
 /* ── 皮肤 1：AERO ALPHA（暖白瑞士机构研究终端）──────────────────────── */
 html[data-ui-skin="aero"] {
+  color-scheme: light;
   --canvas: 246 244 239;        /* #F6F4EF Warm Alabaster */
   --surface: 255 255 255;       /* #FFFFFF Pure Porcelain */
   --surface-2: 242 239 233;     /* #F2EFE9 */
@@ -129,6 +130,7 @@ html[data-ui-skin="aero"] .app-sidebar-nav-item {
 html[data-ui-skin="aero"] .app-sidebar-nav-item.active {
   background: #eff6ff;
   color: #1d4ed8;
+  border: 1px solid #bfdbfe;
 }
 
 html[data-ui-skin="aero"] .app-sidebar-nav-label {
@@ -172,6 +174,7 @@ html[data-ui-skin="aero"] .app-topbar {
 
 /* ── 皮肤 2：KINETIC // ALPHA（深空黑 · 酸性电光绿精密量化终端）──────── */
 html[data-ui-skin="kinetic"] {
+  color-scheme: dark;
   --canvas: 9 10 12;            /* #090A0C Deep Carbon Void */
   --surface: 17 19 24;          /* #111318 Matte Graphite */
   --surface-2: 24 28 36;        /* #181C24 */
@@ -343,7 +346,7 @@ html[data-ui-skin="kinetic"] .text-rose-800 {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 60;
+  z-index: 40;
   height: 52px;
   display: flex;
   align-items: center;
@@ -381,6 +384,7 @@ html[data-ui-skin="kinetic"] .text-rose-800 {
 
 /* ── 皮肤 3：PRISM ALPHA（空间毛玻璃沉浸工作台）──────────────────────── */
 html[data-ui-skin="prism"] {
+  color-scheme: light;
   --canvas: 234 242 251;        /* #EAF2FB */
   --surface: 255 255 255;
   --surface-2: 241 246 253;
@@ -484,7 +488,7 @@ html[data-ui-skin="prism"] .app-topbar {
   top: 0;
   left: 0;
   right: 0;
-  z-index: 60;
+  z-index: 40;
   height: 72px;
   display: flex;
   align-items: center;
@@ -752,3 +756,100 @@ html[data-ui-skin="kinetic"] .skin-switcher-btn.active {
     padding: 0 10px;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * 底色、表格、搜索焦点、原生表单与滚动条三套皮肤统一收口（清除旧霓虹绿残留）
+ * ═══════════════════════════════════════════════════════════════════════ */
+html[data-ui-skin="aero"] .app-search:focus-within {
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+html[data-ui-skin="kinetic"] .app-search:focus-within {
+  border-color: #d4ff00;
+  box-shadow: 0 0 0 2px rgba(212, 255, 0, 0.22);
+}
+html[data-ui-skin="prism"] .app-search:focus-within {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+}
+
+html[data-ui-skin="aero"] .app-search-dropdown {
+  background: #ffffff;
+  border: 1px solid #dad5cb;
+  border-radius: 12px;
+}
+html[data-ui-skin="kinetic"] .app-search-dropdown {
+  background: #111318;
+  border: 1px solid #2a3140;
+  border-radius: 6px;
+}
+html[data-ui-skin="prism"] .app-search-dropdown {
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(203, 216, 235, 0.95);
+  border-radius: 16px;
+}
+
+/* 表格与行动行：消除旧 dark 模式的蓝灰底和 #00f5a0 绿线残留 */
+html[data-ui-skin="kinetic"] .data-table thead {
+  background: #14171f;
+  border-bottom: 1px solid #2a3140;
+}
+html[data-ui-skin="kinetic"] .data-table th {
+  color: #cbd5e1;
+}
+html[data-ui-skin="kinetic"] .data-table tbody tr {
+  border-bottom: 1px solid #1e232e;
+}
+html[data-ui-skin="kinetic"] .data-table tbody tr:hover {
+  background: rgba(212, 255, 0, 0.05);
+}
+html[data-ui-skin="kinetic"] .aq-row {
+  background: #14171f;
+  border-color: #2a3140;
+  border-radius: 6px;
+}
+html[data-ui-skin="kinetic"] .aq-row:hover {
+  border-color: #d4ff00;
+  background: #181c24;
+  transform: none;
+}
+
+html[data-ui-skin="aero"] .data-table thead {
+  background: #f2efe9;
+  border-bottom: 1px solid #dad5cb;
+}
+html[data-ui-skin="prism"] .data-table thead {
+  background: rgba(241, 246, 253, 0.85);
+  border-bottom: 1px solid rgba(203, 216, 235, 0.85);
+}
+
+/* 原生 select/option 与滚动条按皮肤匹配 */
+html[data-ui-skin="kinetic"] select option {
+  background: #111318;
+  color: #f8fafc;
+}
+html[data-ui-skin="aero"] ::-webkit-scrollbar-thumb {
+  background: rgba(82, 91, 106, 0.3);
+}
+html[data-ui-skin="aero"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(29, 78, 216, 0.55);
+}
+html[data-ui-skin="kinetic"] ::-webkit-scrollbar-thumb {
+  background: rgba(158, 169, 188, 0.3);
+}
+html[data-ui-skin="kinetic"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 255, 0, 0.65);
+}
+html[data-ui-skin="prism"] ::-webkit-scrollbar-thumb {
+  background: rgba(80, 91, 108, 0.28);
+}
+html[data-ui-skin="prism"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.55);
+}
+
+html[data-ui-skin="prism"] .app-footer {
+  background: rgba(255, 255, 255, 0.55);
+  border-top-color: rgba(203, 216, 235, 0.8);
+}
+
