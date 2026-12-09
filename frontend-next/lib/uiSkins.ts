@@ -33,7 +33,7 @@ export const UI_SKINS: ReadonlyArray<UiSkinMeta> = [
     tagline: '暖纸白画布 · 1px 精密发丝线 · 极简左窄轨',
     isDark: false,
     layoutMode: 'rail',
-    swatchBg: '#F6F4EF',
+    swatchBg: '#E6E2D8',
     swatchAccent: '#1D4ED8',
   },
   {
@@ -55,7 +55,7 @@ export const UI_SKINS: ReadonlyArray<UiSkinMeta> = [
     tagline: '冰川雾渐变 · 20px 毛玻璃浮片 · 悬浮胶囊坞',
     isDark: false,
     layoutMode: 'floating-pill',
-    swatchBg: '#EAF2FB',
+    swatchBg: '#CFD9E6',
     swatchAccent: '#2563EB',
   },
 ];
